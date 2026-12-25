@@ -104,7 +104,7 @@ export function Status({ status }: { status: Invoice["status"] }) {
 export function SampleNote({ children }: { children?: ReactNode }) {
   return (
     <footer className="mt-auto flex flex-wrap items-center gap-x-4 pt-4 text-helper text-muted-ink print:hidden">
-      <p>Sandbox demo. The people are fictional and no real money moves.</p>
+      <p>Sandbox demo. The sample people are fictional and no real money moves.</p>
       {children}
     </footer>
   );

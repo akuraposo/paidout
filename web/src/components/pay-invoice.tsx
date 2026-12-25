@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { payInvoice } from "@/app/actions";
-import { BRIDGE_FEE, SENDER, formatDate, isoDay, usdc, type PublicInvoice } from "@/lib/domain";
+import { BRIDGE_FEE, formatDate, isoDay, usdc, type PublicInvoice } from "@/lib/domain";
 import { explorerLink, shortAddress } from "@/lib/solana";
 import { PayWithWallet, usePaymentState } from "./pay-with-wallet";
 import { MissingInvoice, Page, Panel, Row, SampleNote, Status, Wordmark, primaryButton, textButton } from "./ui";
@@ -30,16 +30,16 @@ export function PayInvoice({ invoice, isOwner }: { invoice: PublicInvoice | null
           <Panel narrow>
             <h1 className="text-panel-title text-balance">This invoice was cancelled</h1>
             <p>
-              {SENDER.name} cancelled invoice {invoice.number}. Do not send any payment for it.
+              {invoice.senderName} cancelled invoice {invoice.number}. Do not send any payment for it.
             </p>
             <p className="text-helper text-muted-ink">
-              Questions? Write to <span className="break-all text-ink">{SENDER.email}</span>.
+              Questions? Write to <span className="break-all text-ink">{invoice.senderEmail}</span>.
             </p>
           </Panel>
         ) : (
           <>
             <Panel narrow>
-              <h1 className="text-panel-title text-balance">{SENDER.name} sent you an invoice</h1>
+              <h1 className="text-panel-title text-balance">{invoice.senderName} sent you an invoice</h1>
               <p className="text-amount-mobile">{usdc(invoice.amount)}</p>
               <div>
                 <p className="break-words">{invoice.purpose}</p>
@@ -53,8 +53,8 @@ export function PayInvoice({ invoice, isOwner }: { invoice: PublicInvoice | null
                 </div>
               ) : (
                 <p className="border-t border-hairline pt-4 text-helper text-muted-ink">
-                  Sent by <span className="break-all text-ink">{SENDER.email}</span>. Pay only if you know
-                  this person and expected this invoice.
+                  The sender gave the email <span className="break-all text-ink">{invoice.senderEmail}</span>.
+                  PaidOut did not check who they are. Pay only if you know them and expected this invoice.
                 </p>
               )}
             </Panel>
@@ -101,7 +101,7 @@ export function PayInvoice({ invoice, isOwner }: { invoice: PublicInvoice | null
             </Panel>
 
             <p className="px-1 text-helper text-muted-ink">
-              {SENDER.firstName} {paid ? "received" : "receives"} exactly {usdc(invoice.amount)} on Solana
+              {invoice.senderName} {paid ? "received" : "receives"} exactly {usdc(invoice.amount)} on Solana
               {!onChain && ", in this simulation."}{onChain && " devnet."}
               {onChain && !paid && " Your wallet also pays a small network fee in devnet SOL."}
             </p>

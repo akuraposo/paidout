@@ -6,6 +6,31 @@ import { Pool, type PoolClient } from "pg";
 export type Sql = <Row>(text: string, params?: unknown[]) => Promise<Row[]>;
 export type Db = { sql: Sql; transaction: <T>(work: (sql: Sql) => Promise<T>) => Promise<T> };
 
+/** Added later, so a database that already has the tables gets them too. pay_to is the freelancer's wallet. */
+export const ADD_COLUMNS = `
+  DO $$ BEGIN
+    IF NOT EXISTS (SELECT FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'invoices' AND column_name = 'sender_email') THEN
+      -- On a workspace: what the last invoice used, to fill in the next one.
+      ALTER TABLE workspaces
+        ADD COLUMN IF NOT EXISTS pay_to text,
+        ADD COLUMN IF NOT EXISTS sender_name text,
+        ADD COLUMN IF NOT EXISTS sender_email text;
+      ALTER TABLE invoices
+        ADD COLUMN IF NOT EXISTS pay_to text,
+        ADD COLUMN IF NOT EXISTS reference text UNIQUE,
+        ADD COLUMN IF NOT EXISTS tx_signature text UNIQUE,
+        -- The search for a payment: when it last ran, what it said, and which transactions it need not read again.
+        ADD COLUMN IF NOT EXISTS checked_at timestamptz,
+        ADD COLUMN IF NOT EXISTS checked text[] NOT NULL DEFAULT '{}',
+        ADD COLUMN IF NOT EXISTS wrong_amount boolean NOT NULL DEFAULT false,
+        ADD COLUMN IF NOT EXISTS last_state text,
+        ADD COLUMN IF NOT EXISTS sender_name text,
+        ADD COLUMN IF NOT EXISTS sender_email text;
+    END IF;
+  END $$;
+`;
+
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS workspaces (
     id text PRIMARY KEY,
@@ -38,22 +63,7 @@ const SCHEMA = `
     created_at timestamptz NOT NULL DEFAULT now(),
     UNIQUE (workspace_id, number)
   );
-  -- Added later, so a database that already has the tables gets them too. pay_to is the freelancer's wallet.
-  DO $$ BEGIN
-    IF NOT EXISTS (SELECT FROM information_schema.columns
-        WHERE table_schema = current_schema() AND table_name = 'invoices' AND column_name = 'last_state') THEN
-      ALTER TABLE workspaces ADD COLUMN IF NOT EXISTS pay_to text;
-      ALTER TABLE invoices
-        ADD COLUMN IF NOT EXISTS pay_to text,
-        ADD COLUMN IF NOT EXISTS reference text UNIQUE,
-        ADD COLUMN IF NOT EXISTS tx_signature text UNIQUE,
-        -- The search for a payment: when it last ran, what it said, and which transactions it need not read again.
-        ADD COLUMN IF NOT EXISTS checked_at timestamptz,
-        ADD COLUMN IF NOT EXISTS checked text[] NOT NULL DEFAULT '{}',
-        ADD COLUMN IF NOT EXISTS wrong_amount boolean NOT NULL DEFAULT false,
-        ADD COLUMN IF NOT EXISTS last_state text;
-    END IF;
-  END $$;
+  ${ADD_COLUMNS}
 `;
 
 /** Hosted Postgres, for deployment. */

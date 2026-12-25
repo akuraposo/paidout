@@ -97,7 +97,7 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-const input = { client: "A", email: "a@b.example", purpose: "C", amount: 100000, share: 30, due: isoDay(7), payTo: "" };
+const input = { client: "A", email: "a@b.example", purpose: "C", amount: 100000, share: 30, due: isoDay(7), payTo: "", senderName: "Me", senderEmail: "me@b.example" };
 const wallet = async () => (await books.openWorkspace(db, me)).wallet;
 /** Approves exactly the cost that the page would show. */
 async function start(id: string, card: number) {
@@ -119,7 +119,7 @@ test("a new workspace gets the samples once", async () => {
 });
 
 test("draft, send, pay: nothing counts twice", async () => {
-  const empty = { client: "", email: "", purpose: "", amount: 0, share: 30, due: "", payTo: "" };
+  const empty = { client: "", email: "", purpose: "", amount: 0, share: 30, due: "", payTo: "", senderName: "", senderEmail: "" };
   const draft = (await books.saveInvoice(db, me, null, empty, "draft"))!;
   assert.equal(draft.number, "003");
   assert.equal(await books.findPublicInvoice(db, draft.id), null, "a draft has no public page");
@@ -149,7 +149,8 @@ test("another browser cannot see or change my invoices", async () => {
   assert.equal((await get(id)).topUp, null);
   const page = await books.findPublicInvoice(db, id);
   assert.deepEqual(Object.keys(page!.invoice).sort(), [
-    ...["amount", "due", "id", "number", "paidOn", "payTo", "purpose", "reference", "status", "txSignature"],
+    ...["amount", "due", "id", "number", "paidOn", "payTo", "purpose", "reference"],
+    ...["senderEmail", "senderName", "status", "txSignature"],
   ]);
 });
 
@@ -480,4 +481,32 @@ test("declined purchases say why", () => {
     declined: "Declined, the virtual card is frozen",
   });
   assert.equal(toActivity({ ...t, status: "success", decline_reason: null }).declined, null);
+});
+
+test("the client sees who sent the invoice, and a new name does not change sent ones", async () => {
+  assert.equal((await books.openWorkspace(db, me)).senderName, "", "a new freelancer has no name yet");
+  const first = (await books.saveInvoice(db, me, null, input, "waiting"))!;
+  assert.equal((await books.openWorkspace(db, me)).senderName, "Me");
+  const second = (await books.saveInvoice(db, me, null, { ...input, senderName: "Budi", senderEmail: "budi@b.example" }, "waiting"))!;
+  const seen = async (id: string) => (await books.findPublicInvoice(db, id))!.invoice;
+  assert.deepEqual([(await seen(first.id)).senderName, (await seen(first.id)).senderEmail], ["Me", "me@b.example"]);
+  assert.deepEqual([(await seen(second.id)).senderName, (await seen(second.id)).senderEmail], ["Budi", "budi@b.example"]);
+  assert.equal((await books.openWorkspace(db, me)).senderEmail, "budi@b.example", "filled in for the next invoice");
+  assert.equal((await books.openWorkspace(db, "stranger")).senderName, "");
+  await books.resetWorkspace(db, me);
+  assert.equal((await books.openWorkspace(db, me)).senderName, "");
+});
+
+test("a draft keeps the sender, and cannot be sent without one", async () => {
+  const draft = (await books.saveInvoice(db, me, null, { ...input, senderName: "" }, "draft"))!;
+  assert.equal(draft.senderName, "");
+  assert.equal((await books.openWorkspace(db, me)).senderName, "", "only a sent invoice is remembered");
+  assert.equal(await books.saveInvoice(db, me, draft.id, { ...input, senderName: "" }, "waiting"), null);
+  assert.equal((await books.saveInvoice(db, me, draft.id, input, "waiting"))!.senderName, "Me");
+});
+
+test("invoices from before there were names keep the sample freelancer", async () => {
+  const sample = (await books.listInvoices(db, me)).at(-1) ?? (await books.openWorkspace(db, me), (await books.listInvoices(db, me)).at(-1)!);
+  assert.equal(sample.senderName, "Rani Prasetyo");
+  assert.equal(sample.senderEmail, "rani@prasetyo.example");
 });

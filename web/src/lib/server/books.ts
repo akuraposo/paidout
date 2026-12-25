@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import {
+  SAMPLE_SENDER,
   invoiceErrors,
   isoDay,
   quoteTopUp,
@@ -27,6 +28,8 @@ type WorkspaceRow = {
   card_balance: number | string;
   card_frozen: boolean;
   pay_to: string | null;
+  sender_name: string | null;
+  sender_email: string | null;
 };
 
 type InvoiceRow = {
@@ -51,6 +54,8 @@ type InvoiceRow = {
   pay_to: string | null;
   reference: string | null;
   tx_signature: string | null;
+  sender_name: string | null;
+  sender_email: string | null;
 };
 
 export type Workspace = {
@@ -60,8 +65,10 @@ export type Workspace = {
   last4: string;
   cardBalance: number;
   frozen: boolean;
-  /** The wallet of the last invoice, to fill in the next one. */
+  /** What the last invoice used, to fill in the next one. */
   payTo: string;
+  senderName: string;
+  senderEmail: string;
 };
 
 const toWorkspace = (r: WorkspaceRow): Workspace => ({
@@ -72,6 +79,8 @@ const toWorkspace = (r: WorkspaceRow): Workspace => ({
   cardBalance: Number(r.card_balance),
   frozen: r.card_frozen,
   payTo: r.pay_to ?? "",
+  senderName: r.sender_name ?? "",
+  senderEmail: r.sender_email ?? "",
 });
 
 const toInvoice = (r: InvoiceRow): Invoice => ({
@@ -93,6 +102,9 @@ const toInvoice = (r: InvoiceRow): Invoice => ({
   topUpProblem: r.top_up_problem,
   payTo: r.pay_to ?? "",
   txSignature: r.tx_signature,
+  // Samples, and invoices from before people could fill in a name, have none.
+  senderName: r.sender_name ?? (r.status === "draft" ? "" : SAMPLE_SENDER.name),
+  senderEmail: r.sender_email ?? (r.status === "draft" ? "" : SAMPLE_SENDER.email),
 });
 
 const newId = () => randomBytes(16).toString("base64url");
@@ -133,7 +145,7 @@ export async function resetWorkspace(db: Db, id: string) {
     await sql("DELETE FROM invoices WHERE workspace_id = $1", [id]);
     await sql(
       `UPDATE workspaces SET wallet = $2, card_id = NULL, card_last4 = '', card_balance = 0, card_frozen = false,
-         pay_to = NULL
+         pay_to = NULL, sender_name = NULL, sender_email = NULL
        WHERE id = $1`,
       [id, SAMPLE_WALLET],
     );
@@ -167,10 +179,10 @@ export async function findInvoice(db: Db, workspaceId: string, id: string) {
 export async function findPublicInvoice(db: Db, id: string) {
   const [row] = await db.sql<InvoiceRow>("SELECT * FROM invoices WHERE id = $1 AND status <> 'draft'", [id]);
   if (!row) return null;
-  const { number, purpose, amount, due, paidOn, status, payTo, txSignature } = toInvoice(row);
+  const { number, purpose, amount, due, paidOn, status, payTo, txSignature, senderName, senderEmail } = toInvoice(row);
   return {
     invoice: {
-      ...{ id, number, purpose, amount, due, paidOn, status, payTo, txSignature },
+      ...{ id, number, purpose, amount, due, paidOn, status, payTo, txSignature, senderName, senderEmail },
       reference: row.reference,
     } as PublicInvoice,
     workspaceId: row.workspace_id,
@@ -201,25 +213,30 @@ export async function saveInvoice(
   const sent = status === "waiting";
   const values = [
     ...[input.client, input.email, input.purpose, input.amount, input.share, input.due, status],
-    ...[input.payTo || null, sent && input.payTo ? newReference() : null],
+    ...[input.payTo || null, sent && input.payTo ? newReference() : null, input.senderName, input.senderEmail],
   ];
   return db.transaction(async (sql) => {
     if (!(await lock(sql, workspaceId))) return null;
-    if (sent) await sql("UPDATE workspaces SET pay_to = $2 WHERE id = $1", [workspaceId, input.payTo || null]);
     const [row] = draftId
       ? await sql<InvoiceRow>(
           `UPDATE invoices SET client = $1, email = $2, purpose = $3, amount = $4, share = $5, due = $6, status = $7,
-             pay_to = $8, reference = $9
-           WHERE id = $10 AND workspace_id = $11 AND status = 'draft' RETURNING *`,
+             pay_to = $8, reference = $9, sender_name = $10, sender_email = $11
+           WHERE id = $12 AND workspace_id = $13 AND status = 'draft' RETURNING *`,
           [...values, draftId, workspaceId],
         )
       : await sql<InvoiceRow>(
-          `INSERT INTO invoices (client, email, purpose, amount, share, due, status, pay_to, reference, id, workspace_id, number)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
-             (SELECT coalesce(max(number), 0) + 1 FROM invoices WHERE workspace_id = $11)) RETURNING *`,
+          `INSERT INTO invoices (client, email, purpose, amount, share, due, status, pay_to, reference,
+             sender_name, sender_email, id, workspace_id, number)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+             (SELECT coalesce(max(number), 0) + 1 FROM invoices WHERE workspace_id = $13)) RETURNING *`,
           [...values, newId(), workspaceId],
         );
-    return row ? toInvoice(row) : null;
+    if (!row) return null;
+    if (sent)
+      await sql("UPDATE workspaces SET pay_to = $2, sender_name = $3, sender_email = $4 WHERE id = $1", [
+        ...[workspaceId, input.payTo || null, input.senderName, input.senderEmail],
+      ]);
+    return toInvoice(row);
   });
 }
 

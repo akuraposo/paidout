@@ -52,7 +52,7 @@ export async function getNewInvoice(draftId: string | null) {
   return {
     hasCard: workspace.cardId !== null,
     prices,
-    payTo: workspace.payTo,
+    last: { payTo: workspace.payTo, senderName: workspace.senderName, senderEmail: workspace.senderEmail },
     draft: found?.status === "draft" ? found : null,
   };
 }

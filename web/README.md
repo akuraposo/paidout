@@ -12,7 +12,8 @@ Send an invoice, get paid in USDC, and move the share you choose onto a virtual 
 | Client payment without a wallet, bridge from Base | **Simulated**, and the page says so |
 | "In your wallet" on the dashboard | The app's own books. It is not read from the Solana wallet |
 | Transfer from the wallet to Vibed | **Simulated** with the sandbox "pay" endpoint. Devnet USDC stays in the freelancer's wallet |
-| People and companies | Fictional |
+| Sender's name and email | Typed by the freelancer and not checked. The pay page says so |
+| People and companies in the sample data | Fictional |
 
 No real money moves: devnet USDC has no value. The app refuses any key that does not start with `vbd_test_`.
 

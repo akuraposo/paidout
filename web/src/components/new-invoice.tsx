@@ -6,6 +6,7 @@ import { saveInvoice } from "@/app/actions";
 import {
   BAD_AMOUNT,
   SAMPLE_INPUT,
+  SAMPLE_SENDER,
   feeEstimate,
   formatDate,
   invoiceErrors,
@@ -15,6 +16,7 @@ import {
   usdc,
   type Invoice,
   type InvoiceErrors,
+  type InvoiceInput,
   type Prices,
 } from "@/lib/domain";
 import { copyPayLink, payLink } from "@/lib/pay-link";
@@ -37,20 +39,22 @@ import { useAction } from "./use-action";
 import { useNotice } from "./use-notice";
 import { useReady } from "./use-ready";
 
+/** What the last invoice used, to fill in the next one. */
+type Last = Pick<InvoiceInput, "payTo" | "senderName" | "senderEmail">;
+
 export function NewInvoice({
   draft,
   missingDraft,
   hasCard,
   prices,
-  payTo,
+  last,
 }: {
   draft: Invoice | null;
   /** The address asked for a draft that does not exist. */
   missingDraft: boolean;
   hasCard: boolean;
   prices: Prices;
-  /** The wallet of the last invoice. */
-  payTo: string;
+  last: Last;
 }) {
   const ready = useReady();
   const [created, setCreated] = useState<Invoice>();
@@ -63,7 +67,7 @@ export function NewInvoice({
       defaultDue={ready ? isoDay(14) : ""}
       hasCard={hasCard}
       prices={prices}
-      lastPayTo={payTo}
+      last={last}
       onCreated={setCreated}
     />
   );
@@ -91,14 +95,14 @@ function InvoiceForm({
   defaultDue,
   hasCard,
   prices,
-  lastPayTo,
+  last,
   onCreated,
 }: {
   draft: Invoice | null;
   defaultDue: string;
   hasCard: boolean;
   prices: Prices;
-  lastPayTo: string;
+  last: Last;
   onCreated: (invoice: Invoice) => void;
 }) {
   const [client, setClient] = useState(draft?.client ?? "");
@@ -109,7 +113,9 @@ function InvoiceForm({
   );
   const [chosenDue, setDue] = useState(draft?.due);
   const due = chosenDue ?? defaultDue;
-  const [payTo, setPayTo] = useState(draft?.payTo || lastPayTo);
+  const [payTo, setPayTo] = useState(draft?.payTo || last.payTo);
+  const [senderName, setSenderName] = useState(draft?.senderName || last.senderName);
+  const [senderEmail, setSenderEmail] = useState(draft?.senderEmail || last.senderEmail);
   const [share, setShare] = useState(draft?.share ?? 30);
   const [errors, setErrors] = useState<InvoiceErrors>({});
   const [savedId, setSavedId] = useState(draft?.id ?? null);
@@ -129,6 +135,8 @@ function InvoiceForm({
       share,
       due,
       payTo: payTo.trim(),
+      senderName: senderName.trim(),
+      senderEmail: senderEmail.trim(),
     };
     let found: InvoiceErrors = {};
     if (status === "waiting") found = invoiceErrors(input, isoDay());
@@ -175,6 +183,9 @@ function InvoiceForm({
     setEmail(SAMPLE_INPUT.email);
     setPurpose(SAMPLE_INPUT.purpose);
     setAmountText(SAMPLE_INPUT.amount);
+    // Keep what the freelancer already filled in about themself.
+    if (!senderName) setSenderName(SAMPLE_SENDER.name);
+    if (!senderEmail) setSenderEmail(SAMPLE_SENDER.email);
     setErrors({});
     // This button disappears, so keep the keyboard position in the form.
     form.current?.querySelector<HTMLInputElement>('[name="client"]')?.focus();
@@ -198,6 +209,11 @@ function InvoiceForm({
             {...field("amount", amountText, setAmountText)}
           />
           <Field label="Due date" type="date" {...field("due", due, setDue)} />
+          <Field label="Your name" {...field("senderName", senderName, setSenderName)} />
+          <Field label="Your email" type="email" {...field("senderEmail", senderEmail, setSenderEmail)} />
+          <p className="text-helper text-muted-ink">
+            Your name and email are on the invoice. Everyone with the link can see them.
+          </p>
           <Field label="Your Solana wallet, optional" {...payToField} />
           <div className="flex flex-col">
             <p className="text-helper text-muted-ink">

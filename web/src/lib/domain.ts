@@ -22,6 +22,9 @@ export type Invoice = {
   paidOn: string | null;
   /** The freelancer's Solana devnet wallet. Empty when the payment is simulated. */
   payTo: string;
+  /** Who sends the invoice, as the freelancer typed it. The client sees both. Nobody checked them. */
+  senderName: string;
+  senderEmail: string;
   /** The Solana transaction that paid this invoice. Always null for a simulated payment. */
   txSignature: string | null;
   /** null until the freelancer decides. card is 0 when everything stays in the wallet. */
@@ -32,7 +35,10 @@ export type Invoice = {
 };
 
 /** What the client may see. Never add the split or the freelancer's balances here. */
-export type PublicInvoice = Pick<Invoice, "id" | "number" | "purpose" | "amount" | "due" | "paidOn" | "payTo" | "txSignature"> & {
+export type PublicInvoice = Pick<
+  Invoice,
+  "id" | "number" | "purpose" | "amount" | "due" | "paidOn" | "payTo" | "txSignature" | "senderName" | "senderEmail"
+> & {
   status: "waiting" | "paid" | "cancelled";
   /** Marks a Solana payment as one for this invoice. null when the payment is simulated. */
   reference: string | null;
@@ -52,7 +58,10 @@ export type VirtualCard = {
   stale: boolean;
 };
 
-export type InvoiceInput = Pick<Invoice, "client" | "email" | "purpose" | "amount" | "share" | "due" | "payTo">;
+export type InvoiceInput = Pick<
+  Invoice,
+  "client" | "email" | "purpose" | "amount" | "share" | "due" | "payTo" | "senderName" | "senderEmail"
+>;
 
 export type Prices = { issueFee: number; percent: number; fixed: number };
 
@@ -173,16 +182,22 @@ export function formatDate(iso: string) {
   }).format(new Date(`${iso}T00:00:00Z`));
 }
 
-export type InvoiceErrors = Partial<Record<"client" | "email" | "purpose" | "amount" | "due" | "payTo", string>>;
+export type InvoiceErrors = Partial<
+  Record<"client" | "email" | "purpose" | "amount" | "due" | "senderName" | "senderEmail" | "payTo", string>
+>;
+
+const isEmail = (text: string) => /^\S+@\S+\.\S+$/.test(text);
 
 /** What is missing before an invoice can be sent. Used by the form and again on the server. */
 export function invoiceErrors(input: Omit<InvoiceInput, "share">, earliestDue: string): InvoiceErrors {
   const errors: InvoiceErrors = {};
   if (!input.client) errors.client = "Enter the client's name.";
-  if (!/^\S+@\S+\.\S+$/.test(input.email)) errors.email = "Enter an email like name@company.com.";
+  if (!isEmail(input.email)) errors.email = "Enter an email like name@company.com.";
   if (!input.purpose) errors.purpose = "Say what the invoice is for.";
   if (input.amount <= 0) errors.amount = BAD_AMOUNT;
   if (!isDay(input.due) || input.due < earliestDue) errors.due = "Choose today or a later date.";
+  if (!input.senderName) errors.senderName = "Enter the name your client knows.";
+  if (!isEmail(input.senderEmail)) errors.senderEmail = "Enter an email like name@company.com.";
   if (input.payTo && !isWalletAddress(input.payTo))
     errors.payTo = "Enter a Solana wallet address, not a token account. Leave it empty to simulate the payment.";
   return errors;
@@ -202,7 +217,7 @@ const clean = (text: string) => text.replace(/\p{Cc}+/gu, " ").trim();
 export function readInvoiceInput(value: unknown): InvoiceInput | null {
   const v = value as InvoiceInput | null;
   if (!v || typeof v !== "object") return null;
-  for (const text of [v.client, v.email, v.purpose, v.due, v.payTo])
+  for (const text of [v.client, v.email, v.purpose, v.due, v.payTo, v.senderName, v.senderEmail])
     if (typeof text !== "string" || text.length > 120) return null;
   if (!Number.isSafeInteger(v.amount) || v.amount < 0 || v.amount > MAX_AMOUNT) return null;
   if (typeof v.share !== "number" || !(v.share >= 0 && v.share <= 100)) return null;
@@ -215,6 +230,8 @@ export function readInvoiceInput(value: unknown): InvoiceInput | null {
     share: v.share,
     due: v.due,
     payTo: clean(v.payTo),
+    senderName: clean(v.senderName),
+    senderEmail: clean(v.senderEmail),
   };
 }
 
@@ -223,8 +240,8 @@ export function waitingForSplit(invoices: Invoice[]) {
   return invoices.filter((i) => i.status === "paid" && !i.topUp);
 }
 
-/** The freelancer using this app. Fictional. */
-export const SENDER = { name: "Rani Prasetyo", firstName: "Rani", email: "rani@prasetyo.example" };
+/** The freelancer of the sample invoices. Fictional. */
+export const SAMPLE_SENDER = { name: "Rani Prasetyo", email: "rani@prasetyo.example" };
 
 /** Fills the New invoice form for a quick demo. Fictional. */
 export const SAMPLE_INPUT = {

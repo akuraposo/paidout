@@ -92,7 +92,7 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-const input = { client: "A", email: "a@b.example", purpose: "C", amount: 1000, share: 100, due: isoDay(7) };
+const input = { client: "A", email: "a@b.example", purpose: "C", amount: 1000, share: 100, due: isoDay(7), senderName: "Me", senderEmail: "me@b.example" };
 const wallet = async () => (await books.openWorkspace(db, me)).wallet;
 /** Without the pause between two checks, so that a test does not have to wait. */
 const check = (id: string, hint?: string) => books.checkPayment(db, id, hint, 0);
@@ -287,6 +287,7 @@ test("a database from before this feature gets the new columns and keeps its dat
   await old.close();
   const upgraded = await openDb(folder);
   assert.equal((await books.openWorkspace(upgraded, "old")).payTo, "");
+  assert.equal((await books.findPublicInvoice(upgraded, "old1"))!.invoice.senderName, "Rani Prasetyo");
   assert.equal(await books.payInvoice(upgraded, "old1"), true);
   assert.equal((await books.openWorkspace(upgraded, "old")).wallet, 1200);
   t.after(() => {
@@ -499,4 +500,17 @@ test("the page tells the second payer what happened to the money, and never send
   const sent = { signature: "s", wire: "w", lastValidBlockHeight: 5 };
   await waitUntilBooked(sent, async () => "other", async () => void (--left || status(arrived)));
   assert.ok(!calls.includes("sendTransaction"));
+});
+
+test("the database that is online now gets the sender columns and keeps its data", async (t) => {
+  if (process.env.TEST_DATABASE_URL) return t.skip("only for the local engine");
+  const { id } = await send();
+  await db.sql("ALTER TABLE invoices DROP COLUMN sender_name, DROP COLUMN sender_email");
+  await db.sql("ALTER TABLE workspaces DROP COLUMN sender_name, DROP COLUMN sender_email");
+  const { ADD_COLUMNS } = await import("./db.ts");
+  await db.sql(ADD_COLUMNS);
+  await db.sql(ADD_COLUMNS);
+  assert.equal((await get(id)).senderName, "Rani Prasetyo");
+  assert.equal((await get(id)).payTo, payTo);
+  assert.equal((await books.openWorkspace(db, me)).senderName, "");
 });
