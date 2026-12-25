@@ -1,0 +1,137 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Client payment page — PaidOut</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="e66bcc3a948885fe===../../tailwind.config.js">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        canvas: '#F4F5F7',
+        panel: '#FFFFFF',
+        'quiet-band': '#F7F7F8',
+        track: '#E9EAEC',
+        hairline: '#E3E5E9',
+        ink: '#0E0F12',
+        'muted-ink': '#5F6368',
+        'wallet-blue': '#1768F2',
+        'card-orange': '#FF832D',
+        'paid-green': '#0B7A43',
+        'paid-green-bg': '#E7F6EE',
+        'error-red': '#C5301A',
+      },
+      fontFamily: {
+        headline: ['Outfit', 'sans-serif'],
+        body: ['Outfit', 'sans-serif'],
+      },
+      fontSize: {
+        'page-title': ['44px', { lineHeight: '52px', fontWeight: '400' }],
+        'page-title-mobile': ['32px', { lineHeight: '40px', fontWeight: '400' }],
+        'main-amount': ['40px', { lineHeight: '48px', fontWeight: '400' }],
+        'main-amount-mobile': ['32px', { lineHeight: '40px', fontWeight: '400' }],
+        'panel-title': ['22px', { lineHeight: '28px', fontWeight: '400' }],
+        'body': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'button': ['16px', { lineHeight: '24px', fontWeight: '500' }],
+        'helper': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'input-label': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+      },
+      borderRadius: {
+        panel: '24px',
+        card: '20px',
+        control: '14px',
+      },
+      spacing: {
+        'page-x': '32px',
+        'page-x-mobile': '16px',
+        'panel-pad': '28px',
+        'panel-pad-mobile': '20px',
+        'bar-desktop': '72px',
+        'bar-mobile': '56px',
+        'btn': '52px',
+        'input': '64px',
+        'swatch': '10px',
+      },
+      maxWidth: {
+        container: '1200px',
+      },
+    },
+  },
+};
+</script>
+  <style>
+    [hidden] { display: none !important; }
+
+    /* Focus ring: 3px wallet blue outline with 2px gap */
+    .focus-ring:focus-visible {
+      outline: 3px solid #1768F2;
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="bg-canvas text-ink font-body antialiased min-h-screen">
+  <div class="min-h-screen w-full max-w-[390px] mx-auto px-page-x-mobile py-6 flex flex-col gap-6">
+    <!-- Top: plain PaidOut wordmark, no menu and no sign-in -->
+    <header class="w-full flex items-center min-h-11">
+      <span class="font-headline text-panel-title text-ink tracking-tight" data-design-text-token="panel-title">PaidOut</span>
+    </header>
+
+    <!-- Main content -->
+    <main class="w-full flex flex-col gap-4">
+      <!-- First white panel: invoice summary -->
+      <section class="bg-panel rounded-panel p-panel-pad-mobile flex flex-col gap-4" aria-labelledby="invoice-sender-title">
+        <h1 id="invoice-sender-title" class="font-headline text-panel-title text-ink text-balance" data-design-text-token="panel-title">Rani Prasetyo sent you an invoice</h1>
+
+        <p class="font-headline text-main-amount-mobile text-ink" data-design-text-token="main-amount">1,200.00 USDC</p>
+
+        <div class="flex flex-col gap-1 pt-1">
+          <p class="font-body text-body text-ink" data-design-text-token="body">Landing page design</p>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1 font-body text-helper text-muted-ink">
+            <span data-design-text-token="helper">Invoice 014</span>
+            <span aria-hidden="true">·</span>
+            <span data-design-text-token="helper">Due 9 January 2027</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Second white panel: payment breakdown separated by hairlines -->
+      <section class="bg-panel rounded-panel p-panel-pad-mobile flex flex-col" aria-label="Payment breakdown">
+        <dl class="flex flex-col divide-y divide-hairline">
+          <div class="flex items-baseline justify-between gap-4 pb-4">
+            <dt class="font-body text-body text-muted-ink" data-design-text-token="body">Pay from</dt>
+            <dd class="font-body text-body text-ink text-right" data-design-text-token="body">Base</dd>
+          </div>
+
+          <div class="flex items-baseline justify-between gap-4 py-4">
+            <dt class="font-body text-body text-muted-ink" data-design-text-token="body">Invoice amount</dt>
+            <dd class="font-body text-body text-ink text-right" data-design-text-token="body">1,200.00 USDC</dd>
+          </div>
+
+          <div class="flex items-baseline justify-between gap-4 py-4">
+            <dt class="font-body text-body text-muted-ink" data-design-text-token="body">Bridge fee</dt>
+            <dd class="font-body text-body text-ink text-right" data-design-text-token="body">0.40 USDC</dd>
+          </div>
+
+          <div class="flex items-baseline justify-between gap-4 pt-4">
+            <dt class="font-body text-button text-ink" data-design-text-token="button">You pay</dt>
+            <dd class="font-body text-button text-ink text-right" data-design-text-token="button">1,200.40 USDC</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- Helper text -->
+      <p class="font-body text-helper text-muted-ink text-pretty px-1" data-design-text-token="helper">Rani receives exactly 1,200.00 USDC on Solana.</p>
+
+      <!-- Primary button + text link -->
+      <div class="flex flex-col items-center gap-2 pt-2">
+        <button type="button" class="focus-ring w-full h-btn px-6 rounded-full bg-ink text-panel font-body text-button flex items-center justify-center whitespace-nowrap" data-design-text-token="button">Connect wallet to pay</button>
+
+        <a href="#download-invoice" class="focus-ring min-h-11 px-4 rounded-full inline-flex items-center justify-center font-body text-body text-ink hover:underline underline-offset-4" data-design-text-token="body">Download invoice</a>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>

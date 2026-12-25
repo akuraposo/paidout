@@ -1,0 +1,312 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New invoice — PaidOut</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="e66bcc3a948885fe===../../tailwind.config.js">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        canvas: '#F4F5F7',
+        panel: '#FFFFFF',
+        'quiet-band': '#F7F7F8',
+        track: '#E9EAEC',
+        hairline: '#E3E5E9',
+        ink: '#0E0F12',
+        'muted-ink': '#5F6368',
+        'wallet-blue': '#1768F2',
+        'card-orange': '#FF832D',
+        'paid-green': '#0B7A43',
+        'paid-green-bg': '#E7F6EE',
+        'error-red': '#C5301A',
+      },
+      fontFamily: {
+        headline: ['Outfit', 'sans-serif'],
+        body: ['Outfit', 'sans-serif'],
+      },
+      fontSize: {
+        'page-title': ['44px', { lineHeight: '52px', fontWeight: '400' }],
+        'page-title-mobile': ['32px', { lineHeight: '40px', fontWeight: '400' }],
+        'main-amount': ['40px', { lineHeight: '48px', fontWeight: '400' }],
+        'main-amount-mobile': ['32px', { lineHeight: '40px', fontWeight: '400' }],
+        'panel-title': ['22px', { lineHeight: '28px', fontWeight: '400' }],
+        'body': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'button': ['16px', { lineHeight: '24px', fontWeight: '500' }],
+        'helper': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'input-label': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+      },
+      borderRadius: {
+        panel: '24px',
+        card: '20px',
+        control: '14px',
+      },
+      spacing: {
+        'page-x': '32px',
+        'page-x-mobile': '16px',
+        'panel-pad': '28px',
+        'panel-pad-mobile': '20px',
+        'bar-desktop': '72px',
+        'bar-mobile': '56px',
+        'btn': '52px',
+        'input': '64px',
+        'swatch': '10px',
+      },
+      maxWidth: {
+        container: '1200px',
+      },
+    },
+  },
+};
+</script>
+  <style>
+    [hidden] { display: none !important; }
+
+    /* Focus ring: 3px wallet blue outline with 2px gap */
+    .focus-ring:focus-visible {
+      outline: 3px solid #1768F2;
+      outline-offset: 2px;
+    }
+
+    /* Custom range slider matching DESIGN.md: 6px track in #E9EAEC, orange fill, 28px white thumb with 2px ink border */
+    input[type="range"].split-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: linear-gradient(
+        to right,
+        #FF832D 0%,
+        #FF832D var(--slider-pct, 30%),
+        #E9EAEC var(--slider-pct, 30%),
+        #E9EAEC 100%
+      );
+      cursor: pointer;
+    }
+
+    input[type="range"].split-slider:focus-visible {
+      outline: 3px solid #1768F2;
+      outline-offset: 6px;
+    }
+
+    input[type="range"].split-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      border: 2px solid #0E0F12;
+      cursor: pointer;
+    }
+
+    input[type="range"].split-slider::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      border: 2px solid #0E0F12;
+      cursor: pointer;
+      box-sizing: border-box;
+    }
+
+    /* Remove default forms plugin ring on inner input */
+    .paidout-input:focus {
+      outline: none;
+      box-shadow: none;
+    }
+  </style>
+</head>
+<body class="bg-canvas text-ink font-body antialiased min-h-screen">
+  <div class="min-h-screen w-full max-w-container mx-auto px-page-x-mobile md:px-page-x py-6 md:py-8 flex flex-col gap-6 md:gap-8">
+    <!-- Plain top bar with PaidOut wordmark -->
+    <header class="w-full flex items-center min-h-11">
+      <a href="#" class="focus-ring rounded-control py-1 text-panel-title font-headline text-ink tracking-tight" data-design-text-token="panel-title">PaidOut</a>
+    </header>
+
+    <!-- Main content -->
+    <main class="w-full flex flex-col gap-6">
+      <h1 class="font-headline text-page-title-mobile md:text-page-title text-ink text-balance" data-design-text-token="page-title">New invoice</h1>
+
+      <!-- Two white panels side by side: left 45%, right 55%; stacked on narrow screens -->
+      <div class="grid grid-cols-1 lg:grid-cols-[45fr_55fr] gap-4 items-start">
+        <!-- Left panel: Invoice details -->
+        <section class="bg-panel rounded-panel p-panel-pad-mobile md:p-panel-pad flex flex-col gap-6" aria-labelledby="invoice-details-heading">
+          <h2 id="invoice-details-heading" class="font-headline text-panel-title text-ink" data-design-text-token="panel-title">Invoice details</h2>
+
+          <div class="flex flex-col gap-4">
+            <label class="h-input bg-panel border border-hairline rounded-control px-4 flex flex-col justify-center cursor-text focus-within:border-2 focus-within:border-wallet-blue">
+              <span class="font-body text-input-label text-muted-ink" data-design-text-token="input-label">Client name</span>
+              <input type="text" id="client-name" value="Northbeam Studio" class="paidout-input w-full bg-transparent border-0 p-0 font-body text-body text-ink">
+            </label>
+
+            <label class="h-input bg-panel border border-hairline rounded-control px-4 flex flex-col justify-center cursor-text focus-within:border-2 focus-within:border-wallet-blue">
+              <span class="font-body text-input-label text-muted-ink" data-design-text-token="input-label">Client email</span>
+              <input type="email" id="client-email" value="billing@northbeam.example" class="paidout-input w-full bg-transparent border-0 p-0 font-body text-body text-ink">
+            </label>
+
+            <label class="h-input bg-panel border border-hairline rounded-control px-4 flex flex-col justify-center cursor-text focus-within:border-2 focus-within:border-wallet-blue">
+              <span class="font-body text-input-label text-muted-ink" data-design-text-token="input-label">What is this for?</span>
+              <input type="text" id="invoice-purpose" value="Landing page design" class="paidout-input w-full bg-transparent border-0 p-0 font-body text-body text-ink">
+            </label>
+
+            <label class="h-input bg-panel border border-hairline rounded-control px-4 flex flex-col justify-center cursor-text focus-within:border-2 focus-within:border-wallet-blue">
+              <span class="font-body text-input-label text-muted-ink" data-design-text-token="input-label">Amount in USDC</span>
+              <input type="text" id="invoice-amount" inputmode="decimal" value="1,200.00" class="paidout-input w-full bg-transparent border-0 p-0 font-body text-body text-ink">
+            </label>
+          </div>
+        </section>
+
+        <!-- Right panel: What happens when this is paid -->
+        <section class="bg-panel rounded-panel p-panel-pad-mobile md:p-panel-pad flex flex-col gap-6" aria-labelledby="split-heading">
+          <h2 id="split-heading" class="font-headline text-panel-title text-ink" data-design-text-token="panel-title">What happens when this is paid</h2>
+
+          <!-- Split bar + two blocks below -->
+          <div class="flex flex-col gap-4">
+            <!-- Split bar: 72px high desktop, 56px mobile, 14px radius, 4px gap -->
+            <div id="split-bar" class="w-full h-bar-mobile md:h-bar-desktop flex items-stretch gap-1" role="img" aria-label="Payment split: 70% stays in your wallet, 30% to your virtual card">
+              <div id="wallet-segment" class="bg-wallet-blue rounded-control flex items-center justify-start px-4 overflow-hidden" style="width: 70%;">
+                <span id="wallet-bar-pct" class="font-body text-body text-panel whitespace-nowrap" data-design-text-token="body">70%</span>
+              </div>
+              <div id="card-segment" class="bg-card-orange rounded-control flex items-center justify-end px-4 overflow-hidden" style="width: 30%;">
+                <span id="card-bar-pct" class="font-body text-body text-ink whitespace-nowrap" data-design-text-token="body">30%</span>
+              </div>
+            </div>
+
+            <!-- Two blocks below the bar, outside it -->
+            <div class="grid grid-cols-2 gap-4 items-start">
+              <!-- Left: Stays in your wallet -->
+              <div class="flex flex-col gap-1 items-start">
+                <div class="flex items-center gap-2">
+                  <span class="w-swatch h-swatch bg-wallet-blue inline-block shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-helper text-muted-ink" data-design-text-token="helper">Stays in your wallet</span>
+                </div>
+                <span id="wallet-amount" class="font-headline text-main-amount-mobile md:text-main-amount text-ink" data-design-text-token="main-amount">$840.00</span>
+              </div>
+
+              <!-- Right: To your virtual card (right aligned) -->
+              <div class="flex flex-col gap-1 items-end text-right">
+                <div class="flex items-center gap-2 justify-end">
+                  <span class="w-swatch h-swatch bg-card-orange inline-block shrink-0" aria-hidden="true"></span>
+                  <span class="font-body text-helper text-muted-ink" data-design-text-token="helper">To your virtual card</span>
+                </div>
+                <span id="card-amount" class="font-headline text-main-amount-mobile md:text-main-amount text-ink" data-design-text-token="main-amount">$360.00</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slider -->
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-4">
+              <label for="card-share-slider" class="font-body text-body text-ink" data-design-text-token="body">Share for your virtual card</label>
+              <span id="slider-pct-label" class="font-body text-body text-ink" data-design-text-token="body">30%</span>
+            </div>
+            <div class="min-h-11 flex items-center">
+              <input type="range" id="card-share-slider" min="0" max="100" step="1" value="30" class="split-slider" style="--slider-pct: 30%;">
+            </div>
+            <p class="font-body text-helper text-muted-ink text-pretty" data-design-text-token="helper">You can change this until you approve the top-up.</p>
+          </div>
+
+          <!-- Divider and fee note -->
+          <div class="border-t border-hairline pt-4">
+            <p class="font-body text-helper text-muted-ink text-pretty" data-design-text-token="helper">Before card fees. You see the exact cost before you approve.</p>
+          </div>
+
+          <!-- Actions at bottom of right panel -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+            <button type="button" id="create-invoice-btn" class="focus-ring w-full sm:w-auto h-btn px-7 rounded-full bg-ink text-panel font-body text-button flex items-center justify-center whitespace-nowrap" data-design-text-token="button">Create invoice link</button>
+            <button type="button" id="save-draft-btn" class="focus-ring w-full sm:w-auto h-btn px-7 rounded-full bg-panel border border-hairline text-ink font-body text-button flex items-center justify-center whitespace-nowrap" data-design-text-token="button">Save draft</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var amountInput = document.getElementById('invoice-amount');
+      var slider = document.getElementById('card-share-slider');
+      var sliderPctLabel = document.getElementById('slider-pct-label');
+      var splitBar = document.getElementById('split-bar');
+      var walletSegment = document.getElementById('wallet-segment');
+      var cardSegment = document.getElementById('card-segment');
+      var walletBarPct = document.getElementById('wallet-bar-pct');
+      var cardBarPct = document.getElementById('card-bar-pct');
+      var walletAmountEl = document.getElementById('wallet-amount');
+      var cardAmountEl = document.getElementById('card-amount');
+
+      function parseAmount(raw) {
+        var cleaned = String(raw || '').replace(/[^0-9.]/g, '');
+        var parts = cleaned.split('.');
+        if (parts.length > 2) {
+          cleaned = parts[0] + '.' + parts.slice(1).join('');
+        }
+        var num = parseFloat(cleaned);
+        if (!isFinite(num) || num < 0) return 0;
+        return num;
+      }
+
+      function formatUSD(value) {
+        return '$' + value.toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+
+      function updateSplit() {
+        var total = parseAmount(amountInput.value);
+        var cardPct = parseInt(slider.value, 10);
+        if (!isFinite(cardPct) || cardPct < 0) cardPct = 0;
+        if (cardPct > 100) cardPct = 100;
+        var walletPct = 100 - cardPct;
+
+        var totalCents = Math.round(total * 100);
+        var cardCents = Math.round((totalCents * cardPct) / 100);
+        var walletCents = totalCents - cardCents;
+
+        walletAmountEl.textContent = formatUSD(walletCents / 100);
+        cardAmountEl.textContent = formatUSD(cardCents / 100);
+        sliderPctLabel.textContent = cardPct + '%';
+        slider.style.setProperty('--slider-pct', cardPct + '%');
+
+        if (walletPct === 0) {
+          walletSegment.hidden = true;
+          cardSegment.hidden = false;
+          cardSegment.style.width = '100%';
+          splitBar.classList.remove('gap-1');
+        } else if (cardPct === 0) {
+          walletSegment.hidden = false;
+          cardSegment.hidden = true;
+          walletSegment.style.width = '100%';
+          splitBar.classList.remove('gap-1');
+        } else {
+          walletSegment.hidden = false;
+          cardSegment.hidden = false;
+          walletSegment.style.width = walletPct + '%';
+          cardSegment.style.width = cardPct + '%';
+          splitBar.classList.add('gap-1');
+        }
+
+        walletBarPct.textContent = walletPct + '%';
+        walletBarPct.hidden = walletPct < 15;
+
+        cardBarPct.textContent = cardPct + '%';
+        cardBarPct.hidden = cardPct < 15;
+
+        splitBar.setAttribute(
+          'aria-label',
+          'Payment split: ' + walletPct + '% stays in your wallet, ' + cardPct + '% to your virtual card'
+        );
+      }
+
+      slider.addEventListener('input', updateSplit);
+      amountInput.addEventListener('input', updateSplit);
+      updateSplit();
+    })();
+  </script>
+
+
+</body></html>

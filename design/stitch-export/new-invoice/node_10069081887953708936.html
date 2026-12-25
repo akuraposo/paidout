@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New invoice — PaidOut</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <style>
+    :root {
+      --desk-mist: #DDE5EC;
+      --top-copy: #FFFFFF;
+      --canary-copy: #FFE07A;
+      --pink-copy: #F8B4C0;
+      --carbon-blue: #1B2A6B;
+      --faded-carbon: #4C5785;
+      --rule: #B7C3D3;
+      --paid-green: #17663F;
+      --error-red: #A8201A;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Schibsted Grotesk', sans-serif;
+      background-color: var(--desk-mist);
+      color: var(--carbon-blue);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Focus style: 3px carbon blue outline with a 2px gap */
+    .focus-carbon:focus-visible {
+      outline: 3px solid var(--carbon-blue);
+      outline-offset: 2px;
+    }
+
+    /* Custom flat range slider */
+    input[type="range"].carbon-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--rule);
+      border-radius: 2px;
+      cursor: pointer;
+    }
+
+    input[type="range"].carbon-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: var(--carbon-blue);
+      border: 2px solid var(--top-copy);
+      cursor: pointer;
+    }
+
+    input[type="range"].carbon-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: var(--carbon-blue);
+      border: 2px solid var(--top-copy);
+      cursor: pointer;
+    }
+
+    input[type="range"].carbon-slider:focus-visible {
+      outline: 3px solid var(--carbon-blue);
+      outline-offset: 6px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#DDE5EC] text-[#1B2A6B]">
+  <div class="min-h-screen flex flex-col">
+    <!-- Simple top bar with the PaidOut wordmark in plain text -->
+    <header class="w-full border-b border-[#B7C3D3]">
+      <div class="max-w-[1120px] mx-auto px-8 h-16 flex items-center">
+        <span class="text-[18px] leading-[24px] font-semibold text-[#1B2A6B]">PaidOut</span>
+      </div>
+    </header>
+
+    <!-- Main content -->
+    <main class="flex-1 w-full max-w-[1120px] mx-auto px-8 py-10">
+      <h1 class="text-[28px] leading-[34px] font-semibold text-[#1B2A6B] mb-8">New invoice</h1>
+
+      <div class="grid grid-cols-1 lg:grid-cols-[45fr_55fr] gap-10 items-start">
+        <!-- Left column: 45% Form -->
+        <form id="invoice-form" class="flex flex-col gap-6" onsubmit="return false;">
+          <div class="flex flex-col gap-4">
+            <div class="flex flex-col gap-1.5">
+              <label for="client-name" class="text-[14px] leading-[20px] font-normal text-[#1B2A6B]">
+                Client name
+              </label>
+              <input
+                id="client-name"
+                type="text"
+                value="Northbeam Studio"
+                class="focus-carbon w-full h-[48px] px-4 bg-[#FFFFFF] border border-[#B7C3D3] rounded-[6px] text-[16px] leading-[24px] font-normal text-[#1B2A6B] focus:border-[#1B2A6B] focus:ring-0"
+              />
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="client-email" class="text-[14px] leading-[20px] font-normal text-[#1B2A6B]">
+                Client email
+              </label>
+              <input
+                id="client-email"
+                type="email"
+                value="billing@northbeam.example"
+                class="focus-carbon w-full h-[48px] px-4 bg-[#FFFFFF] border border-[#B7C3D3] rounded-[6px] text-[16px] leading-[24px] font-normal text-[#1B2A6B] focus:border-[#1B2A6B] focus:ring-0"
+              />
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="invoice-purpose" class="text-[14px] leading-[20px] font-normal text-[#1B2A6B]">
+                What is this for?
+              </label>
+              <input
+                id="invoice-purpose"
+                type="text"
+                value="Landing page design"
+                class="focus-carbon w-full h-[48px] px-4 bg-[#FFFFFF] border border-[#B7C3D3] rounded-[6px] text-[16px] leading-[24px] font-normal text-[#1B2A6B] focus:border-[#1B2A6B] focus:ring-0"
+              />
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="invoice-amount" class="text-[14px] leading-[20px] font-normal text-[#1B2A6B]">
+                Amount in USDC
+              </label>
+              <input
+                id="invoice-amount"
+                type="text"
+                inputmode="decimal"
+                value="1,200.00"
+                class="focus-carbon tabular-nums w-full h-[48px] px-4 bg-[#FFFFFF] border border-[#B7C3D3] rounded-[6px] text-[16px] leading-[24px] font-normal text-[#1B2A6B] focus:border-[#1B2A6B] focus:ring-0"
+              />
+            </div>
+          </div>
+
+          <hr class="border-0 border-t border-[#B7C3D3]" />
+
+          <!-- Slider -->
+          <div class="flex flex-col gap-3">
+            <div class="flex items-baseline justify-between gap-4">
+              <label for="card-share" class="text-[16px] leading-[24px] font-normal text-[#1B2A6B]">
+                Share for your virtual card
+              </label>
+              <span id="card-share-value" class="tabular-nums text-[16px] leading-[24px] font-semibold text-[#1B2A6B]">
+                30%
+              </span>
+            </div>
+            <div class="min-h-[44px] flex items-center">
+              <input
+                id="card-share"
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value="30"
+                class="carbon-slider"
+              />
+            </div>
+            <p class="text-[14px] leading-[20px] font-normal text-[#4C5785]">
+              You can change this until you approve the top-up.
+            </p>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex flex-wrap items-center gap-4 pt-2">
+            <button
+              type="button"
+              class="focus-carbon h-[48px] px-6 rounded-[6px] bg-[#1B2A6B] text-[#FFFFFF] text-[16px] leading-[24px] font-semibold cursor-pointer"
+            >
+              Create invoice link
+            </button>
+            <button
+              type="button"
+              class="focus-carbon h-[48px] px-6 rounded-[6px] bg-transparent border border-[#1B2A6B] text-[#1B2A6B] text-[16px] leading-[24px] font-semibold cursor-pointer"
+            >
+              Save draft
+            </button>
+          </div>
+        </form>
+
+        <!-- Right column: 55% Live preview -->
+        <section aria-labelledby="preview-heading" class="flex flex-col gap-4">
+          <h2 id="preview-heading" class="text-[18px] leading-[24px] font-semibold text-[#1B2A6B]">
+            What happens when this is paid
+          </h2>
+
+          <!-- Split slip: signature element, largest element on screen -->
+          <div
+            id="split-slip"
+            class="w-full min-h-[360px] rounded-[2px] border border-[#1B2A6B] flex items-stretch overflow-hidden"
+          >
+            <!-- Canary copy: kept in wallet -->
+            <div
+              id="canary-part"
+              style="width: 70%;"
+              class="bg-[#FFE07A] text-[#1B2A6B] p-6 flex flex-col justify-between min-w-0"
+            >
+              <div class="flex flex-col gap-2">
+                <span
+                  id="wallet-amount"
+                  class="tabular-nums text-[56px] leading-[60px] font-medium text-[#1B2A6B]"
+                >$840.00</span>
+                <span class="text-[16px] leading-[24px] font-normal text-[#1B2A6B]">
+                  Stays in your wallet
+                </span>
+              </div>
+            </div>
+
+            <!-- Vertical perforation: 4px desk mist dots, 10px apart -->
+            <div
+              aria-hidden="true"
+              class="w-[4px] shrink-0 flex flex-col items-center justify-center gap-[10px] py-[6px] relative"
+              style="background-color: #1B2A6B;"
+            >
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+              <span class="w-[4px] h-[4px] rounded-full bg-[#DDE5EC] shrink-0"></span>
+            </div>
+
+            <!-- Pink copy: to virtual card -->
+            <div
+              id="pink-part"
+              style="width: 30%;"
+              class="bg-[#F8B4C0] text-[#1B2A6B] p-6 flex flex-col justify-between min-w-0"
+            >
+              <div class="flex flex-col gap-2">
+                <span
+                  id="card-amount"
+                  class="tabular-nums text-[24px] leading-[30px] font-medium text-[#1B2A6B]"
+                >$360.00</span>
+                <span class="text-[16px] leading-[24px] font-normal text-[#1B2A6B]">
+                  To your virtual card
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <p class="text-[14px] leading-[20px] font-normal text-[#4C5785]">
+            Before card fees. You see the exact cost before you approve.
+          </p>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const amountInput = document.getElementById('invoice-amount');
+      const slider = document.getElementById('card-share');
+      const shareValue = document.getElementById('card-share-value');
+      const canaryPart = document.getElementById('canary-part');
+      const pinkPart = document.getElementById('pink-part');
+      const walletAmountEl = document.getElementById('wallet-amount');
+      const cardAmountEl = document.getElementById('card-amount');
+
+      function parseAmount(raw) {
+        const cleaned = String(raw || '').replace(/[^0-9.]/g, '');
+        const num = parseFloat(cleaned);
+        return Number.isFinite(num) && num >= 0 ? num : 0;
+      }
+
+      function formatCurrency(val) {
+        return '$' + val.toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+
+      function updateSplit() {
+        const total = parseAmount(amountInput.value);
+        const cardPct = Math.min(100, Math.max(0, parseInt(slider.value, 10) || 0));
+        const walletPct = 100 - cardPct;
+
+        const cardAmount = Math.round(total * cardPct) / 100;
+        const walletAmount = Math.max(0, total - cardAmount);
+
+        shareValue.textContent = cardPct + '%';
+        canaryPart.style.width = walletPct + '%';
+        pinkPart.style.width = cardPct + '%';
+
+        walletAmountEl.textContent = formatCurrency(walletAmount);
+        cardAmountEl.textContent = formatCurrency(cardAmount);
+      }
+
+      slider.addEventListener('input', updateSplit);
+      amountInput.addEventListener('input', updateSplit);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,254 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — PaidOut</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="e66bcc3a948885fe===../../tailwind.config.js">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        canvas: '#F4F5F7',
+        panel: '#FFFFFF',
+        'quiet-band': '#F7F7F8',
+        track: '#E9EAEC',
+        hairline: '#E3E5E9',
+        ink: '#0E0F12',
+        'muted-ink': '#5F6368',
+        'wallet-blue': '#1768F2',
+        'card-orange': '#FF832D',
+        'paid-green': '#0B7A43',
+        'paid-green-bg': '#E7F6EE',
+        'error-red': '#C5301A',
+      },
+      fontFamily: {
+        headline: ['Outfit', 'sans-serif'],
+        body: ['Outfit', 'sans-serif'],
+      },
+      fontSize: {
+        'page-title': ['44px', { lineHeight: '52px', fontWeight: '400' }],
+        'page-title-mobile': ['32px', { lineHeight: '40px', fontWeight: '400' }],
+        'main-amount': ['40px', { lineHeight: '48px', fontWeight: '400' }],
+        'main-amount-mobile': ['32px', { lineHeight: '40px', fontWeight: '400' }],
+        'panel-title': ['22px', { lineHeight: '28px', fontWeight: '400' }],
+        'body': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'button': ['16px', { lineHeight: '24px', fontWeight: '500' }],
+        'helper': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'input-label': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+      },
+      borderRadius: {
+        panel: '24px',
+        card: '20px',
+        control: '14px',
+      },
+      spacing: {
+        'page-x': '32px',
+        'page-x-mobile': '16px',
+        'panel-pad': '28px',
+        'panel-pad-mobile': '20px',
+        'bar-desktop': '72px',
+        'bar-mobile': '56px',
+        'btn': '52px',
+        'input': '64px',
+        'swatch': '10px',
+      },
+      maxWidth: {
+        container: '1200px',
+      },
+    },
+  },
+};
+</script>
+  <style>
+    [hidden] { display: none !important; }
+
+    /* Focus ring: 3px wallet blue outline with 2px gap */
+    .focus-ring:focus-visible {
+      outline: 3px solid #1768F2;
+      outline-offset: 2px;
+    }
+
+    /* Virtual card 1.586:1 ratio */
+    .virtual-card-ratio {
+      aspect-ratio: 1.586 / 1;
+    }
+  </style>
+</head>
+<body class="bg-canvas text-ink font-body antialiased min-h-screen">
+  <div class="min-h-screen w-full max-w-container mx-auto px-page-x-mobile md:px-page-x py-6 md:py-8 flex flex-col gap-6 md:gap-8">
+    <!-- Top bar: PaidOut wordmark on the left, text links and primary button on the right -->
+    <header class="w-full flex flex-wrap items-center justify-between gap-4 min-h-11">
+      <div class="flex items-center gap-8">
+        <a href="#" class="focus-ring rounded-control py-1 text-panel-title font-headline text-ink tracking-tight" data-design-text-token="panel-title">PaidOut</a>
+        <nav aria-label="Primary" class="flex items-center gap-6">
+          <a href="#invoices-heading" class="focus-ring rounded-control min-h-11 flex items-center font-body text-body text-muted-ink hover:text-ink transition-colors" data-design-text-token="body">Invoices</a>
+          <a href="#virtual-card-section" class="focus-ring rounded-control min-h-11 flex items-center font-body text-body text-muted-ink hover:text-ink transition-colors" data-design-text-token="body">Virtual card</a>
+        </nav>
+      </div>
+
+      <a href="../new-invoice/NewInvoice.html" class="focus-ring h-btn px-7 rounded-full bg-ink text-panel font-body text-button flex items-center justify-center whitespace-nowrap" data-design-text-token="button">New invoice</a>
+    </header>
+
+    <!-- Main content -->
+    <main class="w-full flex flex-col gap-4">
+      <h1 class="font-headline text-page-title-mobile md:text-page-title text-ink text-balance pb-2" data-design-text-token="page-title">Dashboard</h1>
+
+      <!-- First white panel, full width: Your money -->
+      <section class="bg-panel rounded-panel p-panel-pad-mobile md:p-panel-pad flex flex-col gap-6" aria-labelledby="your-money-heading">
+        <h2 id="your-money-heading" class="font-headline text-panel-title text-ink" data-design-text-token="panel-title">Your money</h2>
+
+        <div class="flex flex-col gap-4">
+          <!-- Split bar: 72px desktop, 56px mobile, 14px radius, 4px gap -->
+          <div class="w-full h-bar-mobile md:h-bar-desktop flex items-stretch gap-1" role="img" aria-label="Money split: 80% in your wallet, 20% on your virtual card">
+            <div class="bg-wallet-blue rounded-control flex items-center justify-start px-4 overflow-hidden" style="width: 80%;">
+              <span class="font-body text-body text-panel whitespace-nowrap" data-design-text-token="body">80%</span>
+            </div>
+            <div class="bg-card-orange rounded-control flex items-center justify-end px-4 overflow-hidden" style="width: 20%;">
+              <span class="font-body text-body text-ink whitespace-nowrap" data-design-text-token="body">20%</span>
+            </div>
+          </div>
+
+          <!-- Two blocks below the bar, outside it -->
+          <div class="grid grid-cols-2 gap-4 items-start">
+            <!-- Left: In your wallet -->
+            <div class="flex flex-col gap-1 items-start">
+              <div class="flex items-center gap-2">
+                <span class="w-swatch h-swatch bg-wallet-blue inline-block shrink-0" aria-hidden="true"></span>
+                <span class="font-body text-helper text-muted-ink" data-design-text-token="helper">In your wallet</span>
+              </div>
+              <span class="font-headline text-main-amount-mobile md:text-main-amount text-ink" data-design-text-token="main-amount">$1,296.17</span>
+            </div>
+
+            <!-- Right: On your virtual card (right aligned) -->
+            <div class="flex flex-col gap-1 items-end text-right">
+              <div class="flex items-center gap-2 justify-end">
+                <span class="w-swatch h-swatch bg-card-orange inline-block shrink-0" aria-hidden="true"></span>
+                <span class="font-body text-helper text-muted-ink" data-design-text-token="helper">On your virtual card</span>
+              </div>
+              <span class="font-headline text-main-amount-mobile md:text-main-amount text-ink" data-design-text-token="main-amount">$323.02</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Second row: two white panels (Left 60%, Right 40%) -->
+      <div class="grid grid-cols-1 lg:grid-cols-[60fr_40fr] gap-4 items-stretch">
+        <!-- Left 60%: Invoices table -->
+        <section class="bg-panel rounded-panel p-panel-pad-mobile md:p-panel-pad flex flex-col gap-5 h-full" aria-labelledby="invoices-heading">
+          <h2 id="invoices-heading" class="font-headline text-panel-title text-ink" data-design-text-token="panel-title">Invoices</h2>
+
+          <div class="w-full overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-quiet-band">
+                  <th scope="col" class="py-3 px-4 font-body text-helper text-muted-ink rounded-l-control" data-design-text-token="helper">Client</th>
+                  <th scope="col" class="py-3 px-4 font-body text-helper text-muted-ink" data-design-text-token="helper">For</th>
+                  <th scope="col" class="py-3 px-4 font-body text-helper text-muted-ink text-right" data-design-text-token="helper">Amount</th>
+                  <th scope="col" class="py-3 px-4 font-body text-helper text-muted-ink rounded-r-control" data-design-text-token="helper">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-hairline">
+                <tr>
+                  <td class="py-4 px-4 font-body text-helper text-ink" data-design-text-token="helper">Harbor Lane Coffee</td>
+                  <td class="py-4 px-4 font-body text-helper text-muted-ink" data-design-text-token="helper">Menu redesign</td>
+                  <td class="py-4 px-4 font-body text-helper text-ink text-right tabular-nums whitespace-nowrap" data-design-text-token="helper">640.00 USDC</td>
+                  <td class="py-4 px-4">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-track text-ink font-body text-helper whitespace-nowrap" data-design-text-token="helper">Waiting for payment</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-4 px-4 font-body text-helper text-ink" data-design-text-token="helper">Northbeam Studio</td>
+                  <td class="py-4 px-4 font-body text-helper text-muted-ink" data-design-text-token="helper">Landing page design</td>
+                  <td class="py-4 px-4 font-body text-helper text-ink text-right tabular-nums whitespace-nowrap" data-design-text-token="helper">1,200.00 USDC</td>
+                  <td class="py-4 px-4">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-paid-green-bg text-paid-green font-body text-helper whitespace-nowrap" data-design-text-token="helper">Paid</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="py-4 px-4 font-body text-helper text-ink" data-design-text-token="helper">Fern and Field</td>
+                  <td class="py-4 px-4 font-body text-helper text-muted-ink" data-design-text-token="helper">Logo update</td>
+                  <td class="py-4 px-4 font-body text-helper text-ink text-right tabular-nums whitespace-nowrap" data-design-text-token="helper">480.00 USDC</td>
+                  <td class="py-4 px-4">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-paid-green-bg text-paid-green font-body text-helper whitespace-nowrap" data-design-text-token="helper">Paid</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Right 40%: Virtual card + actions + Recent spending -->
+        <section id="virtual-card-section" class="bg-panel rounded-panel p-panel-pad-mobile md:p-panel-pad flex flex-col gap-6 h-full" aria-label="Virtual card and recent spending">
+          <!-- Orange virtual card: ratio 1.586:1, 20px radius, ink text, no logos -->
+          <div class="w-full virtual-card-ratio bg-card-orange rounded-card p-6 flex flex-col justify-between text-ink">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-headline text-panel-title text-ink" data-design-text-token="panel-title">Virtual card</span>
+            </div>
+            <div class="flex items-end justify-between gap-4">
+              <span id="card-number-display" class="font-body text-body text-ink tracking-wide" data-design-text-token="body">•••• •••• •••• 4417</span>
+              <span id="card-status-note" class="font-body text-helper text-ink" data-design-text-token="helper" hidden>Frozen</span>
+            </div>
+          </div>
+
+          <!-- Two secondary buttons -->
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" id="toggle-details-btn" class="focus-ring h-btn px-5 rounded-full bg-panel border border-hairline text-ink font-body text-button flex items-center justify-center whitespace-nowrap" data-design-text-token="button">Show details</button>
+            <button type="button" id="freeze-card-btn" class="focus-ring h-btn px-5 rounded-full bg-panel border border-hairline text-ink font-body text-button flex items-center justify-center whitespace-nowrap" data-design-text-token="button">Freeze</button>
+          </div>
+
+          <!-- Recent spending list -->
+          <div class="flex flex-col gap-3">
+            <h2 class="font-headline text-panel-title text-ink" data-design-text-token="panel-title">Recent spending</h2>
+            <ul class="flex flex-col divide-y divide-hairline">
+              <li class="py-3 flex items-center justify-between gap-4">
+                <span class="font-body text-body text-ink" data-design-text-token="body">Web hosting</span>
+                <span class="font-body text-body text-ink tabular-nums whitespace-nowrap" data-design-text-token="body">-$24.00</span>
+              </li>
+              <li class="py-3 flex items-center justify-between gap-4">
+                <span class="font-body text-body text-ink" data-design-text-token="body">Domain renewal</span>
+                <span class="font-body text-body text-ink tabular-nums whitespace-nowrap" data-design-text-token="body">-$12.98</span>
+              </li>
+              <li class="py-3 flex items-center justify-between gap-4">
+                <span class="font-body text-body text-ink" data-design-text-token="body">Top-up from invoice 014</span>
+                <span class="font-body text-body text-ink tabular-nums whitespace-nowrap" data-design-text-token="body">+$360.00</span>
+              </li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var detailsBtn = document.getElementById('toggle-details-btn');
+      var freezeBtn = document.getElementById('freeze-card-btn');
+      var cardNumber = document.getElementById('card-number-display');
+      var cardStatusNote = document.getElementById('card-status-note');
+      var showingDetails = false;
+      var frozen = false;
+
+      if (detailsBtn && cardNumber) {
+        detailsBtn.addEventListener('click', function () {
+          showingDetails = !showingDetails;
+          cardNumber.textContent = showingDetails
+            ? '4852 9104 7730 4417'
+            : '•••• •••• •••• 4417';
+          detailsBtn.textContent = showingDetails ? 'Hide details' : 'Show details';
+        });
+      }
+
+      if (freezeBtn && cardStatusNote) {
+        freezeBtn.addEventListener('click', function () {
+          frozen = !frozen;
+          cardStatusNote.hidden = !frozen;
+          freezeBtn.textContent = frozen ? 'Unfreeze' : 'Freeze';
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

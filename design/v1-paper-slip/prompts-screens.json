@@ -1,0 +1,22 @@
+[
+  {
+    "screen": "New invoice",
+    "device": "DESKTOP",
+    "prompt": "Follow DESIGN.md exactly. Create exactly one new screen and do not change other screens. Desktop web screen, 1280px wide, titled \"New invoice\". Two columns, left 45 percent and right 55 percent.\nLeft column, a form with these fields and values: \"Client name\" Northbeam Studio; \"Client email\" billing@northbeam.example; \"What is this for?\" Landing page design; \"Amount in USDC\" 1,200.00. Below the fields, a slider labelled \"Share for your virtual card\" set to 30%. Helper text under it: \"You can change this until you approve the top-up.\"\nRight column, a live preview titled \"What happens when this is paid\". It shows the split slip as the largest element: a canary part 70 percent wide with \"$840.00\" and \"Stays in your wallet\", a vertical perforation, and a pink part 30 percent wide with \"$360.00\" and \"To your virtual card\". Under it, one line: \"Before card fees. You see the exact cost before you approve.\"\nPrimary button \"Create invoice link\". Secondary button \"Save draft\"."
+  },
+  {
+    "screen": "Client payment page",
+    "device": "MOBILE",
+    "prompt": "Follow DESIGN.md exactly. Create exactly one new screen and do not change other screens. Mobile web screen, 390px wide, opened by a client from an invoice link. The client has no PaidOut account, so there is no menu and no sign-in.\nTop: plain PaidOut wordmark. Then a white invoice slip, the largest element, showing \"Rani Prasetyo sent you an invoice\", the main amount \"1,200.00 USDC\", \"Landing page design\", \"Invoice 014\", and \"Due 9 January 2027\".\nBelow the slip, a simple list separated by rules: \"Pay from\" with value \"Base\"; \"Invoice amount\" 1,200.00 USDC; \"Bridge fee\" 0.40 USDC; \"You pay\" 1,200.40 USDC in bold.\nHelper text: \"Rani receives exactly 1,200.00 USDC on Solana.\"\nPrimary button, full width: \"Connect wallet to pay\". Under it, a text link \"Download invoice\".\nDo not show the freelancer's canary and pink split on this screen, because it is private."
+  },
+  {
+    "screen": "Approve top-up",
+    "device": "MOBILE",
+    "prompt": "Follow DESIGN.md exactly. Create exactly one new screen and do not change other screens. Mobile web screen, 390px wide, seen by the freelancer after an invoice is paid. Page title: \"Northbeam Studio paid you\". Under it: \"1,200.00 USDC is in your Solana wallet.\"\nThe largest element is the split slip: a canary part 70 percent wide and a pink part 30 percent wide, separated by a vertical perforation. The canary part says \"Stays in wallet\" and \"$816.17\". The pink part says \"On virtual card\" and \"$360.00\".\nSection title \"Cost of this top-up\", then rows separated by rules: \"Virtual card balance\" $360.00; \"New virtual card, one time\" $10.05; \"Top-up fee, 3.8% + $0.10\" $13.78; \"Leaves your wallet\" $383.83 in bold.\nA text button \"Change amount\".\nPrimary button, full width: \"Approve $383.83\". Secondary button: \"Keep everything in my wallet\". Helper text at the bottom: \"Your wallet will ask you to confirm once.\""
+  },
+  {
+    "screen": "Dashboard",
+    "device": "DESKTOP",
+    "prompt": "Follow DESIGN.md exactly. Create exactly one new screen and do not change other screens. Desktop web screen, 1280px wide, for the freelancer. Top bar: PaidOut wordmark on the left, text links \"Invoices\" and \"Virtual card\", and the primary button \"New invoice\" on the right.\nFirst row, the split slip as the largest element, full width and labelled \"Your money\". The canary part shows \"$1,296.17\" and \"In your wallet\". A vertical perforation. The pink part shows \"$323.02\" and \"On your virtual card\". Make the pink part 20 percent wide, but never narrower than its text.\nSecond row, two columns. Left, 60 percent, a table titled \"Invoices\" with columns Client, For, Amount, Status and these rows: Harbor Lane Coffee, Menu redesign, 640.00 USDC, Waiting for payment; Northbeam Studio, Landing page design, 1,200.00 USDC, Paid; Fern and Field, Logo update, 480.00 USDC, Paid.\nRight, 40 percent, a pink virtual card with the words \"Virtual card\" and digits ending 4417. Next to or below it, two secondary buttons: \"Show details\" and \"Freeze\". Then a list titled \"Recent spending\" with: Web hosting -$24.00; Domain renewal -$12.98; Top-up from invoice 014 +$360.00.\nNo charts."
+  }
+]
