@@ -99,9 +99,19 @@ async function checkBalances({ payer, payTo, amount }: Payment) {
   if (sol.value === 0) throw new PayError("This wallet needs a little devnet SOL for the network fee.");
 }
 
+/** Why a signed payment is not sent after all, or null when the invoice is still open. */
+function changed(now: PaymentState) {
+  if (now === "none" || now === "wrong") return null;
+  if (now === "closed") return "This invoice was cancelled or removed. Nothing was paid.";
+  if (now === "unknown") return "We could not check this invoice before sending. Nothing was paid. Try again in a moment.";
+  return "Another payment for this invoice was made while your wallet was open. Nothing was paid from your wallet.";
+}
+
+/** ask looks at the invoice again after the wallet signed, because that can take a while. */
 export async function sendPayment(
   payment: Payment,
   sign: (transaction: Uint8Array) => Promise<Uint8Array>,
+  ask: () => Promise<PaymentState>,
 ): Promise<Sent> {
   let unsigned: Uint8Array;
   let lastValidBlockHeight: number;
@@ -127,12 +137,16 @@ export async function sendPayment(
   } catch {
     throw new PayError("Your wallet did not sign the payment. Nothing was paid.");
   }
+  const problem = changed(await ask());
+  if (problem) throw new PayError(problem);
   const sent = { signature, wire: getBase64EncodedWireTransaction(signed), lastValidBlockHeight };
   try {
     await submit(sent);
   } catch (error) {
     // Devnet tries a payment before it accepts it. After any other error it may still arrive, so go on: it is
     // sent again while we look for it.
+    if (error instanceof RpcError && error.code === WOULD_FAIL && error.reason === "BlockhashNotFound")
+      throw new PayError("Your wallet took too long, so this payment expired. Nothing was paid. Try again and approve it within 30 seconds.");
     if (error instanceof RpcError && error.code === WOULD_FAIL)
       throw new PayError("Solana devnet refused this payment. Check that your wallet has devnet USDC and SOL, then try again.");
   }
@@ -172,6 +186,12 @@ export async function waitUntilBooked(
     const fate = await getFate(sent).catch(() => "open" as const);
     state = await ask(sent.signature);
     if (state === "paid") return null;
+    if (state === "other") {
+      if (fate === "arrived")
+        return "Another payment paid this invoice first, and yours arrived too. Ask the sender to return it, and do not pay again.";
+      if (fate === "lost") return "Another payment paid this invoice first. Yours did not go through, so nothing was paid from your wallet.";
+      continue; // It may still arrive, so wait for the end. Never send it again.
+    }
     if (state === "wrong") return "Your wallet sent a different amount. Talk to the sender before you pay again.";
     if (state === "closed") {
       // Our server can be a moment behind, and still books a payment for a cancelled invoice.

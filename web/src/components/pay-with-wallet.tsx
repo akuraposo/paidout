@@ -70,8 +70,10 @@ export function PayWithWallet({ invoice, state }: { invoice: PublicInvoice; stat
       const { PayError, sendPayment, waitUntilBooked } = await import("@/lib/solana-pay");
       let sent: Sent;
       try {
-        sent = await sendPayment({ payer: account.address, payTo, reference, amount }, (transaction) =>
-          signForDevnet(wallet, account, transaction),
+        sent = await sendPayment(
+          { payer: account.address, payTo, reference, amount },
+          (transaction) => signForDevnet(wallet, account, transaction),
+          () => ask(id),
         );
       } catch (error) {
         return setProblem(error instanceof PayError ? error.message : "That did not work. Nothing was paid.");

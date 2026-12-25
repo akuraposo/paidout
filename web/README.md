@@ -56,6 +56,9 @@ The server looks at Solana itself and never trusts the browser. It books a payme
 A payment is also found when the client closes the page too early: the pay link looks again when it is opened, and the dashboard keeps looking while it is open.
 Checks of one invoice share an answer for 2 seconds, and each search goes on where the last one stopped.
 
+Only one payment counts for an invoice. The page looks again after the wallet signed and before it sends. If two payments
+still cross, the second payer is told to ask for the money back. The app does not return it.
+
 The public devnet server refuses to answer when it is asked too often. Set `SOLANA_RPC_URL` to your own devnet address
 for more room. The browser always uses the public one.
 

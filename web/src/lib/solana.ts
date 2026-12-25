@@ -38,14 +38,17 @@ export const shortAddress = (address: string) => `${address.slice(0, 4)}…${add
 export class RpcError extends Error {
   /** The number the server gave, or undefined without an answer. It can also mean "ask less often". */
   code?: number;
-  constructor(message: string, code?: number) {
+  /** Why a payment would fail, when the server tried it. */
+  reason?: unknown;
+  constructor(message: string, code?: number, reason?: unknown) {
     super(message);
     this.code = code;
+    this.reason = reason;
   }
 }
 
 export async function rpc<T>(url: string, method: string, params: unknown[], signal?: AbortSignal): Promise<T> {
-  let json: { result?: T; error?: { code?: number } };
+  let json: { result?: T; error?: { code?: number; data?: { err?: unknown } } };
   try {
     const response = await fetch(url, {
       method: "POST",
@@ -59,6 +62,6 @@ export async function rpc<T>(url: string, method: string, params: unknown[], sig
     throw new RpcError(`${method}: no answer`);
   }
   if (json.error || json.result === undefined)
-    throw new RpcError(`${method}: error ${json.error?.code ?? "without a code"}`, json.error?.code);
+    throw new RpcError(`${method}: error ${json.error?.code ?? "without a code"}`, json.error?.code, json.error?.data?.err);
   return json.result;
 }

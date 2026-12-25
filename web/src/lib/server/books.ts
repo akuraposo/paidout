@@ -271,8 +271,10 @@ const REUSE_MS = 2000;
 export async function checkPayment(db: Db, id: string, hint?: string, reuseMs = REUSE_MS): Promise<PaymentState> {
   const found = await findPublicInvoice(db, id);
   if (!found) return "closed";
-  const { payTo, reference, amount, status } = found.invoice;
-  if (status === "paid") return "paid";
+  const { payTo, reference, amount, status, txSignature } = found.invoice;
+  // Two people can pay at the same moment. Only one payment counts, and the other one must hear that.
+  const paidBy = (signature: string | null): PaymentState => (hint && payTo && signature !== hint ? "other" : "paid");
+  if (status === "paid") return paidBy(txSignature);
   const answer = (state: PaymentState) =>
     status === "cancelled" && (state === "none" || state === "wrong") ? "closed" : state;
   if (!payTo || !reference) return answer("none");
@@ -295,7 +297,7 @@ export async function checkPayment(db: Db, id: string, hint?: string, reuseMs = 
   const { found: transfer, judged } = await findTransfer({ payTo, reference, amount }, known, hint);
   if (transfer.state === "paid") {
     const booked = await bookTransfer(db, id, found.workspaceId, transfer);
-    if (booked !== false) return booked === null ? "closed" : "paid";
+    if (booked !== false) return booked === null ? "closed" : paidBy(booked);
     // It paid another invoice. Skip it from now on, so it cannot hide the real payment.
     judged.push({ signature: transfer.signature, wrong: false });
   }
@@ -309,7 +311,7 @@ export async function checkPayment(db: Db, id: string, hint?: string, reuseMs = 
 
 /**
  * A cancelled invoice is booked too: the money did arrive, so hiding it would be wrong.
- * Returns if the invoice is paid now, or null when it does not exist anymore.
+ * Returns the transaction that paid the invoice, false when it is not paid, or null when it does not exist anymore.
  */
 async function bookTransfer(db: Db, id: string, workspaceId: string, transfer: Extract<Found, { state: "paid" }>) {
   return db.transaction(async (sql) => {
@@ -323,8 +325,8 @@ async function bookTransfer(db: Db, id: string, workspaceId: string, transfer: E
     );
     if (paid)
       await sql("UPDATE workspaces SET wallet = wallet + $2 WHERE id = $1", [workspaceId, Number(paid.amount)]);
-    const [row] = await sql<{ status: string }>("SELECT status FROM invoices WHERE id = $1", [id]);
-    return row ? row.status === "paid" : null;
+    const [row] = await sql<{ tx_signature: string | null }>("SELECT tx_signature FROM invoices WHERE id = $1", [id]);
+    return row ? (row.tx_signature ?? false) : null;
   });
 }
 

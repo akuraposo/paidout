@@ -38,8 +38,9 @@ export type PublicInvoice = Pick<Invoice, "id" | "number" | "purpose" | "amount"
   reference: string | null;
 };
 
-/** What the server knows about a Solana payment. See Found in server/solana.ts. closed: do not pay this invoice. */
-export type PaymentState = "paid" | "pending" | "wrong" | "none" | "unknown" | "closed";
+/** What the server knows about a Solana payment. See Found in server/solana.ts. closed: do not pay this invoice.
+ * other: it is paid, but not by the transaction this browser sent. */
+export type PaymentState = "paid" | "pending" | "wrong" | "none" | "unknown" | "closed" | "other";
 
 export type Activity = { id: string; label: string; amount: number; declined: string | null };
 

@@ -29,7 +29,7 @@ let genesis = DEVNET_GENESIS;
 let down: boolean;
 let calls: string[];
 /** Answers that replace the normal ones, for one method. */
-let special: Record<string, { result?: unknown; error?: { code: number } }>;
+let special: Record<string, { result?: unknown; error?: { code: number; data?: unknown } }>;
 let count = 0;
 
 /** Newest first, like the real server, and only what is older than `before`. */
@@ -384,11 +384,21 @@ test("the server asks devnet whether the address is a wallet, once", async () =>
 });
 
 const latest = { result: { value: { blockhash: newWallet(), lastValidBlockHeight: 5 } } };
-const pay = () =>
-  sendPayment({ payer: newWallet(), payTo, reference: newWallet(), amount: 1000 }, async (transaction) => {
-    const signed = Uint8Array.from(transaction);
-    return signed.fill(7, 1, 65); // Any signature will do here.
-  });
+const pay = (now: PaymentState = "none") =>
+  sendPayment(
+    { payer: newWallet(), payTo, reference: newWallet(), amount: 1000 },
+    async (transaction) => {
+      const signed = Uint8Array.from(transaction);
+      return signed.fill(7, 1, 65); // Any signature will do here.
+    },
+    async () => now,
+  );
+const funded = () => {
+  special.getBalance = { result: { value: 1 } };
+  special.getLatestBlockhash = latest;
+  special.getTokenAccountBalance = { result: { value: { amount: "10000000" } } };
+  special.sendTransaction = { result: "ok" };
+};
 
 test("a busy Solana is not a wallet without money", async () => {
   special.getBalance = { result: { value: 1 } };
@@ -418,7 +428,11 @@ const arrived = { err: null, confirmationStatus: "finalized" };
 /** The page gets these answers from the server, one after another, and the last one from then on. */
 function follow(...answers: PaymentState[]) {
   const sent = { signature: "s", wire: "w", lastValidBlockHeight: 5 };
-  return waitUntilBooked(sent, async () => (answers.length > 1 ? answers.shift()! : answers[0]), async () => {});
+  let rounds = 0;
+  const wait = async () => {
+    if (++rounds > 50) throw new Error("The page waits forever.");
+  };
+  return waitUntilBooked(sent, async () => (answers.length > 1 ? answers.shift()! : answers[0]), wait);
 }
 
 test("the page waits for the receipt, and sends a dropped payment again", async () => {
@@ -442,4 +456,47 @@ test("an invoice that is closed meanwhile never asks for another payment", async
   assert.match((await follow("closed"))!, /arrived.*do not pay again/);
   status(null, 6);
   assert.match((await follow("closed"))!, /Do not pay it/);
+});
+
+test("a signed payment is not sent when the invoice changed while the wallet was open", async () => {
+  funded();
+  for (const now of ["paid", "pending", "closed", "unknown"] as const)
+    await assert.rejects(pay(now), (e) => e instanceof PayError && /Nothing was paid/.test(e.message), now);
+  assert.ok(!calls.includes("sendTransaction"));
+  await pay("wrong"); // An older transfer with a wrong amount does not stand in the way.
+  assert.ok(calls.includes("sendTransaction"));
+});
+
+test("a payment that expired in the wallet is not blamed on the balance", async () => {
+  funded();
+  special.sendTransaction = { error: { code: -32002, data: { err: "BlockhashNotFound" } } };
+  await assert.rejects(pay(), (e) => e instanceof PayError && /took too long/.test(e.message));
+  special.sendTransaction = { error: { code: -32002, data: { err: { InstructionError: [1, { Custom: 1 }] } } } };
+  await assert.rejects(pay(), (e) => e instanceof PayError && /has devnet USDC and SOL/.test(e.message));
+});
+
+test("the second of two payments for one invoice is not told that it paid", async () => {
+  const { id, reference } = await send();
+  const first = await transfer([reference]);
+  assert.equal(await check(id, "4".repeat(87)), "other", "found the first one while the second is on its way");
+  const second = await transfer([reference]);
+  assert.equal(await check(id, second), "other");
+  assert.equal(await check(id, first), "paid");
+  assert.equal(await check(id), "paid", "a visitor sees the receipt");
+  const simulated = (await books.saveInvoice(db, me, null, { ...input, payTo: "" }, "waiting"))!;
+  await books.payInvoice(db, simulated.id);
+  assert.equal(await check(simulated.id, first), "paid");
+});
+
+test("the page tells the second payer what happened to the money, and never sends it again", async () => {
+  status(arrived);
+  assert.match((await follow("other"))!, /yours arrived too.*do not pay again/i);
+  status(null, 6);
+  assert.match((await follow("other"))!, /Yours did not go through/);
+  calls = [];
+  status(null);
+  let left = 3;
+  const sent = { signature: "s", wire: "w", lastValidBlockHeight: 5 };
+  await waitUntilBooked(sent, async () => "other", async () => void (--left || status(arrived)));
+  assert.ok(!calls.includes("sendTransaction"));
 });
