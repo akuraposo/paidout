@@ -79,7 +79,7 @@ export function Panel({
   );
 }
 
-export function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+export function Row({ label, value, strong }: { label: string; value: ReactNode; strong?: boolean }) {
   return (
     <div
       className={`flex items-baseline justify-between gap-4 py-3 first:pt-0 last:pb-0 ${strong ? "font-medium" : ""}`}

@@ -8,11 +8,13 @@ Send an invoice, get paid in USDC, and move the share you choose onto a virtual 
 |---|---|
 | Virtual card: create, top up, balance, activity, freeze, details, purchases | Real calls to the **Vibed sandbox** |
 | Invoices, pay links, balances | Stored on the server in Postgres |
-| Client payment, bridge from Base, Solana wallet balance | **Simulated** |
-| Transfer from the wallet to Vibed | **Simulated** with the sandbox "pay" endpoint |
+| Client payment, when the invoice has a Solana wallet | Real USDC transfer on **Solana devnet**, checked by the server |
+| Client payment without a wallet, bridge from Base | **Simulated**, and the page says so |
+| "In your wallet" on the dashboard | The app's own books. It is not read from the Solana wallet |
+| Transfer from the wallet to Vibed | **Simulated** with the sandbox "pay" endpoint. Devnet USDC stays in the freelancer's wallet |
 | People and companies | Fictional |
 
-No real money moves. The app refuses any key that does not start with `vbd_test_`.
+No real money moves: devnet USDC has no value. The app refuses any key that does not start with `vbd_test_`.
 
 ## Run
 
@@ -29,9 +31,33 @@ Open http://localhost:3000. The first visit creates a private workspace with sam
 ## Demo flow
 
 1. **New invoice**, **Use sample details**, **Create invoice link**.
-2. **Open as client**, then **Connect wallet to pay** (simulated).
+2. **Open as client**, then **Simulate payment**. For a real devnet payment, see below.
 3. **Go to the freelancer's side**, then approve the top-up. The first one creates a virtual card.
 4. On the dashboard, use **Simulate a purchase**, then **Freeze** and try again. **Reset demo** starts over.
+
+## Pay with devnet USDC
+
+You need two wallets in the browser, or two accounts in one wallet, set to Solana devnet.
+
+1. Fund the client's wallet: USDC from https://faucet.circle.com (20 USDC every 2 hours) and SOL from https://faucet.solana.com.
+2. Create an invoice of about 10 USDC and fill in the freelancer's address under **Your Solana wallet**.
+3. Open the pay link and pay with the client's wallet. The page becomes a receipt with a link to Solana Explorer.
+
+Before an invoice is sent, the server also asks devnet whether the address can receive money: a token, a program or a
+token account is refused.
+
+The server looks at Solana itself and never trusts the browser. It books a payment only when the transaction:
+
+- is on devnet, final and successful;
+- adds exactly the invoice amount of Circle's devnet USDC to the freelancer's account;
+- has the random reference of this one invoice;
+- did not pay another invoice before.
+
+A payment is also found when the client closes the page too early: the pay link looks again when it is opened, and the dashboard keeps looking while it is open.
+Checks of one invoice share an answer for 2 seconds, and each search goes on where the last one stopped.
+
+The public devnet server refuses to answer when it is asked too often. Set `SOLANA_RPC_URL` to your own devnet address
+for more room. The browser always uses the public one.
 
 ## Pages
 
@@ -41,12 +67,15 @@ Open http://localhost:3000. The first visit creates a private workspace with sam
 | `/invoices/new` | New invoice |
 | `/pay/[id]` | Client payment page, public |
 | `/invoices/[id]/approve` | Approve top-up |
+| `/api/payments/check` | Looks for payments on Solana, used by the dashboard |
 | `/api/webhooks/vibed` | Vibed webhook, needs `VIBED_WEBHOOK_SECRET` |
 
 ## Code
 
 - `src/lib/domain.ts`: money rules and input checks. Amounts are whole cents.
 - `src/lib/server/books.ts`: invoices, balances and the top-up steps.
+- `src/lib/server/solana.ts`: finds and checks the client's payment on Solana.
+- `src/lib/solana-pay.ts`: builds and sends that payment in the browser.
 - `src/lib/server/vibed.ts`: Vibed API client.
 - `src/lib/server/db.ts`: database. Uses the Postgres at `DATABASE_URL`, or PGlite, a local Postgres in `.data/`, when that is empty.
 - `src/lib/server/views.ts` and `src/app/actions.ts`: what pages can read and do.

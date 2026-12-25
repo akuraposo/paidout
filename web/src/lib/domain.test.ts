@@ -92,11 +92,11 @@ test("percent labels never hide a small amount", () => {
   for (const [share, label] of cases) assert.equal(percentLabel(share), label);
 });
 
-const input = { client: "A", email: "a@b.example", purpose: "C", amount: 10000, share: 10, due: "2027-01-15" };
+const input = { client: "A", email: "a@b.example", purpose: "C", amount: 10000, share: 10, due: "2027-01-15", payTo: "" };
 
 test("an invoice must be complete before it is sent", () => {
   assert.deepEqual(invoiceErrors(input, "2027-01-15"), {});
-  const empty = { client: "", email: "x", purpose: "", amount: 0, due: "2027-01-14" };
+  const empty = { client: "", email: "x", purpose: "", amount: 0, due: "2027-01-14", payTo: "" };
   assert.deepEqual(Object.keys(invoiceErrors(empty, "2027-01-15")), ["client", "email", "purpose", "amount", "due"]);
 });
 
@@ -106,7 +106,7 @@ test("untrusted invoice input is checked and trimmed", () => {
   for (const bad of [
     null, "x", {}, { ...input, amount: 1.5 }, { ...input, amount: -1 }, { ...input, amount: "100" },
     { ...input, amount: 1e12 }, { ...input, share: 101 }, { ...input, share: NaN }, { ...input, due: "2027-02-31" },
-    { ...input, client: "x".repeat(121) }, { ...input, email: { $: 1 } },
+    { ...input, client: "x".repeat(121) }, { ...input, email: { $: 1 } }, { ...input, payTo: 1 }, { ...input, payTo: undefined },
   ])
     assert.equal(readInvoiceInput(bad), null, JSON.stringify(bad));
 });

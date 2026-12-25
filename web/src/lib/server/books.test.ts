@@ -97,7 +97,7 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-const input = { client: "A", email: "a@b.example", purpose: "C", amount: 100000, share: 30, due: isoDay(7) };
+const input = { client: "A", email: "a@b.example", purpose: "C", amount: 100000, share: 30, due: isoDay(7), payTo: "" };
 const wallet = async () => (await books.openWorkspace(db, me)).wallet;
 /** Approves exactly the cost that the page would show. */
 async function start(id: string, card: number) {
@@ -119,7 +119,7 @@ test("a new workspace gets the samples once", async () => {
 });
 
 test("draft, send, pay: nothing counts twice", async () => {
-  const empty = { client: "", email: "", purpose: "", amount: 0, share: 30, due: "" };
+  const empty = { client: "", email: "", purpose: "", amount: 0, share: 30, due: "", payTo: "" };
   const draft = (await books.saveInvoice(db, me, null, empty, "draft"))!;
   assert.equal(draft.number, "003");
   assert.equal(await books.findPublicInvoice(db, draft.id), null, "a draft has no public page");
@@ -148,7 +148,9 @@ test("another browser cannot see or change my invoices", async () => {
   assert.match((await books.startTopUp(db, "stranger", id, 0, 0, DEFAULT_PRICES))!, /changed/);
   assert.equal((await get(id)).topUp, null);
   const page = await books.findPublicInvoice(db, id);
-  assert.deepEqual(Object.keys(page!.invoice).sort(), ["amount", "due", "id", "number", "paidOn", "purpose", "status"]);
+  assert.deepEqual(Object.keys(page!.invoice).sort(), [
+    ...["amount", "due", "id", "number", "paidOn", "payTo", "purpose", "reference", "status", "txSignature"],
+  ]);
 });
 
 test("the first top-up creates the virtual card, the next one uses it", async () => {

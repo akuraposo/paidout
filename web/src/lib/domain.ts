@@ -1,3 +1,5 @@
+import { isWalletAddress } from "./solana.ts";
+
 /** Every amount in this app is a whole number of cents. Safe to use in the browser and on the server. */
 
 export type TopUp = { card: number; issueFee: number; topUpFee: number };
@@ -18,6 +20,10 @@ export type Invoice = {
   due: string;
   /** YYYY-MM-DD, null until the client pays. */
   paidOn: string | null;
+  /** The freelancer's Solana devnet wallet. Empty when the payment is simulated. */
+  payTo: string;
+  /** The Solana transaction that paid this invoice. Always null for a simulated payment. */
+  txSignature: string | null;
   /** null until the freelancer decides. card is 0 when everything stays in the wallet. */
   topUp: TopUp | null;
   topUpState: "processing" | "done" | null;
@@ -26,9 +32,14 @@ export type Invoice = {
 };
 
 /** What the client may see. Never add the split or the freelancer's balances here. */
-export type PublicInvoice = Pick<Invoice, "id" | "number" | "purpose" | "amount" | "due" | "paidOn"> & {
+export type PublicInvoice = Pick<Invoice, "id" | "number" | "purpose" | "amount" | "due" | "paidOn" | "payTo" | "txSignature"> & {
   status: "waiting" | "paid" | "cancelled";
+  /** Marks a Solana payment as one for this invoice. null when the payment is simulated. */
+  reference: string | null;
 };
+
+/** What the server knows about a Solana payment. See Found in server/solana.ts. closed: do not pay this invoice. */
+export type PaymentState = "paid" | "pending" | "wrong" | "none" | "unknown" | "closed";
 
 export type Activity = { id: string; label: string; amount: number; declined: string | null };
 
@@ -40,7 +51,7 @@ export type VirtualCard = {
   stale: boolean;
 };
 
-export type InvoiceInput = Pick<Invoice, "client" | "email" | "purpose" | "amount" | "share" | "due">;
+export type InvoiceInput = Pick<Invoice, "client" | "email" | "purpose" | "amount" | "share" | "due" | "payTo">;
 
 export type Prices = { issueFee: number; percent: number; fixed: number };
 
@@ -53,7 +64,7 @@ export const MIN_TOP_UP = 900;
 export const MIN_FIRST_TOP_UP = 1000;
 /** Vibed can hold top-ups from this amount for a manual check. */
 export const MANUAL_CHECK_FROM = 80_000;
-/** Sample value until a bridge is chosen and gives live quotes. */
+/** Sample value for simulated payments, until a bridge is chosen and gives live quotes. */
 export const BRIDGE_FEE = 40;
 export const MAX_AMOUNT = 100_000_000;
 
@@ -161,7 +172,7 @@ export function formatDate(iso: string) {
   }).format(new Date(`${iso}T00:00:00Z`));
 }
 
-export type InvoiceErrors = Partial<Record<"client" | "email" | "purpose" | "amount" | "due", string>>;
+export type InvoiceErrors = Partial<Record<"client" | "email" | "purpose" | "amount" | "due" | "payTo", string>>;
 
 /** What is missing before an invoice can be sent. Used by the form and again on the server. */
 export function invoiceErrors(input: Omit<InvoiceInput, "share">, earliestDue: string): InvoiceErrors {
@@ -171,6 +182,8 @@ export function invoiceErrors(input: Omit<InvoiceInput, "share">, earliestDue: s
   if (!input.purpose) errors.purpose = "Say what the invoice is for.";
   if (input.amount <= 0) errors.amount = BAD_AMOUNT;
   if (!isDay(input.due) || input.due < earliestDue) errors.due = "Choose today or a later date.";
+  if (input.payTo && !isWalletAddress(input.payTo))
+    errors.payTo = "Enter a Solana wallet address, not a token account. Leave it empty to simulate the payment.";
   return errors;
 }
 
@@ -188,7 +201,7 @@ const clean = (text: string) => text.replace(/\p{Cc}+/gu, " ").trim();
 export function readInvoiceInput(value: unknown): InvoiceInput | null {
   const v = value as InvoiceInput | null;
   if (!v || typeof v !== "object") return null;
-  for (const text of [v.client, v.email, v.purpose, v.due])
+  for (const text of [v.client, v.email, v.purpose, v.due, v.payTo])
     if (typeof text !== "string" || text.length > 120) return null;
   if (!Number.isSafeInteger(v.amount) || v.amount < 0 || v.amount > MAX_AMOUNT) return null;
   if (typeof v.share !== "number" || !(v.share >= 0 && v.share <= 100)) return null;
@@ -200,6 +213,7 @@ export function readInvoiceInput(value: unknown): InvoiceInput | null {
     amount: v.amount,
     share: v.share,
     due: v.due,
+    payTo: clean(v.payTo),
   };
 }
 

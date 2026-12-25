@@ -29,6 +29,7 @@ import {
 } from "./ui";
 import { useAction } from "./use-action";
 import { useNotice } from "./use-notice";
+import { useOpenPayments } from "./use-open-payments";
 import { useTopUpCheck } from "./use-top-up-check";
 import { VirtualCardPanel } from "./virtual-card";
 
@@ -160,6 +161,7 @@ export function Dashboard({ wallet, card, activity, invoices, prices }: Dashboar
   // Finishes a top-up that was interrupted, for example because its page was closed.
   const processing = invoices.find((i) => i.topUpState === "processing");
   useTopUpCheck(processing?.id);
+  useOpenPayments(invoices);
 
   // The button that opened the dialog is gone after a removal, so move the keyboard position here.
   useEffect(() => {
@@ -322,7 +324,7 @@ export function Dashboard({ wallet, card, activity, invoices, prices }: Dashboar
       {resetting && (
         <ConfirmDialog
           title="Reset the demo?"
-          text="All your invoices, balances and your virtual card are replaced with sample data. Links you already sent stop working."
+          text="All your invoices, balances and your virtual card are replaced with sample data. Links you already sent stop working. USDC in your own Solana wallet stays there."
           keepLabel="Keep my data"
           confirmLabel="Reset demo"
           onConfirm={reset}

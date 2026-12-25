@@ -1,6 +1,6 @@
 # PaidOut design system (v2)
 
-PaidOut lets a freelancer send an invoice, get paid in USDC from Base, and move a chosen share onto a virtual card. All interface copy is in English.
+PaidOut lets a freelancer send an invoice, get paid in USDC on Solana devnet, and move a chosen share onto a virtual card. All interface copy is in English.
 
 Visual reference: `references/1-selected-digital-banking.jpg` ("Digital Banking Dashboard UI" by Outcrowd, https://dribbble.com/shots/27975435-Digital-Banking-Dashboard-UI). Borrow its mood, spacing and shapes only. Do not copy its brand, logo, copy, people or exact layout. The previous version is in `v1-paper-slip/`.
 
@@ -78,4 +78,4 @@ Use `font-variant-numeric: tabular-nums` only in table columns, never on large a
 - Do not add charts, avatars, testimonials, stock photos, crypto coin art, extra navigation or marketing claims.
 - Do not state transfer times or fees that are not in the prompt.
 - The virtual card panel shows live Vibed sandbox data: balance, last four digits, activity. A declined purchase keeps its row, with the amount struck through and the reason below it. "Simulate a purchase" is a text button under the activity.
-- People and companies in the prompts are fictional sample data. The bridge fee is a sample until a live quote is available.
+- People and companies in the prompts are fictional sample data. A payment without a Solana wallet is simulated and says so. Its bridge fee is a sample until a live quote is available.

@@ -18,6 +18,8 @@ import {
   type Prices,
 } from "@/lib/domain";
 import { copyPayLink, payLink } from "@/lib/pay-link";
+import { shortAddress } from "@/lib/solana";
+import { UseWalletAddress } from "./pay-with-wallet";
 import { ShareSlider } from "./share-slider";
 import { SplitBar } from "./split-bar";
 import {
@@ -40,12 +42,15 @@ export function NewInvoice({
   missingDraft,
   hasCard,
   prices,
+  payTo,
 }: {
   draft: Invoice | null;
   /** The address asked for a draft that does not exist. */
   missingDraft: boolean;
   hasCard: boolean;
   prices: Prices;
+  /** The wallet of the last invoice. */
+  payTo: string;
 }) {
   const ready = useReady();
   const [created, setCreated] = useState<Invoice>();
@@ -58,6 +63,7 @@ export function NewInvoice({
       defaultDue={ready ? isoDay(14) : ""}
       hasCard={hasCard}
       prices={prices}
+      lastPayTo={payTo}
       onCreated={setCreated}
     />
   );
@@ -85,12 +91,14 @@ function InvoiceForm({
   defaultDue,
   hasCard,
   prices,
+  lastPayTo,
   onCreated,
 }: {
   draft: Invoice | null;
   defaultDue: string;
   hasCard: boolean;
   prices: Prices;
+  lastPayTo: string;
   onCreated: (invoice: Invoice) => void;
 }) {
   const [client, setClient] = useState(draft?.client ?? "");
@@ -101,6 +109,7 @@ function InvoiceForm({
   );
   const [chosenDue, setDue] = useState(draft?.due);
   const due = chosenDue ?? defaultDue;
+  const [payTo, setPayTo] = useState(draft?.payTo || lastPayTo);
   const [share, setShare] = useState(draft?.share ?? 30);
   const [errors, setErrors] = useState<InvoiceErrors>({});
   const [savedId, setSavedId] = useState(draft?.id ?? null);
@@ -119,6 +128,7 @@ function InvoiceForm({
       amount: amount ?? 0,
       share,
       due,
+      payTo: payTo.trim(),
     };
     let found: InvoiceErrors = {};
     if (status === "waiting") found = invoiceErrors(input, isoDay());
@@ -157,6 +167,7 @@ function InvoiceForm({
     };
   }
 
+  const payToField = field("payTo", payTo, setPayTo);
   const untouched = !draft && !client && !email && !purpose && !amountText;
 
   function fillSample() {
@@ -187,6 +198,16 @@ function InvoiceForm({
             {...field("amount", amountText, setAmountText)}
           />
           <Field label="Due date" type="date" {...field("due", due, setDue)} />
+          <Field label="Your Solana wallet, optional" {...payToField} />
+          <div className="flex flex-col">
+            <p className="text-helper text-muted-ink">
+              The client pays devnet USDC straight to this wallet. Leave it empty to simulate the payment.
+            </p>
+            <UseWalletAddress
+              onAddress={payToField.onChange}
+              onProblem={() => notice.showProblem("Your wallet did not connect. You can also paste the address.")}
+            />
+          </div>
           {untouched && (
             <button type="button" className={`${textButton} self-start`} onClick={fillSample}>
               Use sample details
@@ -297,7 +318,10 @@ function LinkReady({ invoice }: { invoice: Invoice }) {
     <Panel title={`Invoice ${invoice.number} for ${invoice.client}`} className="max-w-[640px]">
       <p>
         {usdc(invoice.amount)} for {invoice.purpose}, due {formatDate(invoice.due)}. Send this link to your
-        client.
+        client.{" "}
+        {invoice.payTo
+          ? `They pay on Solana devnet, straight to your wallet ${shortAddress(invoice.payTo)}.`
+          : "Their payment will be simulated, because you did not add a wallet."}
       </p>
       <p className="rounded-control bg-quiet-band px-4 py-3 break-all select-all">{payLink(invoice.id)}</p>
       <div className="flex flex-col gap-3 sm:flex-row">

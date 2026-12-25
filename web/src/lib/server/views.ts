@@ -49,7 +49,12 @@ export type DashboardView = Awaited<ReturnType<typeof getDashboard>>;
 export async function getNewInvoice(draftId: string | null) {
   const [workspace, prices] = await Promise.all([currentWorkspace(), getPrices()]);
   const found = isId(draftId) ? await findInvoice(await openBooks(), workspace.id, draftId) : null;
-  return { hasCard: workspace.cardId !== null, prices, draft: found?.status === "draft" ? found : null };
+  return {
+    hasCard: workspace.cardId !== null,
+    prices,
+    payTo: workspace.payTo,
+    draft: found?.status === "draft" ? found : null,
+  };
 }
 
 export async function getDecision(id: string) {

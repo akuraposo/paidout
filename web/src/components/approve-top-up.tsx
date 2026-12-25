@@ -13,6 +13,7 @@ import {
   usdc,
   type Invoice,
 } from "@/lib/domain";
+import { explorerLink } from "@/lib/solana";
 import type { DecisionView } from "@/lib/server/views";
 import { ShareSlider } from "./share-slider";
 import { SplitBar } from "./split-bar";
@@ -108,6 +109,11 @@ function Decision({
         <p role="status" className="text-muted-ink">
           {intro}
         </p>
+        {invoice.txSignature && (
+          <a href={explorerLink(invoice.txSignature)} target="_blank" rel="noreferrer" className={`${textButton} self-start`}>
+            View payment on Solana Explorer
+          </a>
+        )}
       </div>
 
       <Panel narrow>
@@ -196,6 +202,7 @@ function Decision({
           {topUp.card > 0 && (
             <p className="text-helper text-muted-ink">
               Sandbox demo: the transfer from your wallet to Vibed is simulated.
+              {invoice.txSignature && " The devnet USDC stays in your own Solana wallet."}
             </p>
           )}
         </div>

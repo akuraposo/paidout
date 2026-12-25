@@ -22,7 +22,7 @@ export class VibedError extends Error {
 
 function apiKey() {
   const key = process.env.VIBED_API_KEY ?? "";
-  // Client payments are still simulated here, so a live key would spend real money for pretend income.
+  // Client payments are simulated or on devnet here, so a live key would spend real money for pretend income.
   if (!key.startsWith("vbd_test_"))
     throw new VibedError("NO_TEST_KEY", "Set VIBED_API_KEY to a vbd_test_ key.", true);
   return key;

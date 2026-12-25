@@ -8,10 +8,13 @@ import {
   usd,
   type Invoice,
   type InvoiceInput,
+  type PaymentState,
   type Prices,
   type PublicInvoice,
 } from "../domain.ts";
 import type { Db, Sql } from "./db.ts";
+import { isWalletAddress } from "../solana.ts";
+import { canReceive, findTransfer, newReference, type Found, type Known } from "./solana.ts";
 import { VibedError, createPayment, getPayment, oneAtATime, paySandboxPayment, type Payment } from "./vibed.ts";
 
 /** Invoices and balances. Every function takes the workspace of the signed-in browser and checks ownership. */
@@ -23,6 +26,7 @@ type WorkspaceRow = {
   card_last4: string;
   card_balance: number | string;
   card_frozen: boolean;
+  pay_to: string | null;
 };
 
 type InvoiceRow = {
@@ -44,6 +48,9 @@ type InvoiceRow = {
   top_up_problem: string | null;
   top_up_attempt: number;
   payment_id: string | null;
+  pay_to: string | null;
+  reference: string | null;
+  tx_signature: string | null;
 };
 
 export type Workspace = {
@@ -53,6 +60,8 @@ export type Workspace = {
   last4: string;
   cardBalance: number;
   frozen: boolean;
+  /** The wallet of the last invoice, to fill in the next one. */
+  payTo: string;
 };
 
 const toWorkspace = (r: WorkspaceRow): Workspace => ({
@@ -62,6 +71,7 @@ const toWorkspace = (r: WorkspaceRow): Workspace => ({
   last4: r.card_last4,
   cardBalance: Number(r.card_balance),
   frozen: r.card_frozen,
+  payTo: r.pay_to ?? "",
 });
 
 const toInvoice = (r: InvoiceRow): Invoice => ({
@@ -81,6 +91,8 @@ const toInvoice = (r: InvoiceRow): Invoice => ({
       : { card: Number(r.top_up_card), issueFee: Number(r.top_up_issue_fee), topUpFee: Number(r.top_up_fee) },
   topUpState: r.top_up_state,
   topUpProblem: r.top_up_problem,
+  payTo: r.pay_to ?? "",
+  txSignature: r.tx_signature,
 });
 
 const newId = () => randomBytes(16).toString("base64url");
@@ -120,7 +132,8 @@ export async function resetWorkspace(db: Db, id: string) {
     if (!(await lock(sql, id))) return;
     await sql("DELETE FROM invoices WHERE workspace_id = $1", [id]);
     await sql(
-      `UPDATE workspaces SET wallet = $2, card_id = NULL, card_last4 = '', card_balance = 0, card_frozen = false
+      `UPDATE workspaces SET wallet = $2, card_id = NULL, card_last4 = '', card_balance = 0, card_frozen = false,
+         pay_to = NULL
        WHERE id = $1`,
       [id, SAMPLE_WALLET],
     );
@@ -154,11 +167,25 @@ export async function findInvoice(db: Db, workspaceId: string, id: string) {
 export async function findPublicInvoice(db: Db, id: string) {
   const [row] = await db.sql<InvoiceRow>("SELECT * FROM invoices WHERE id = $1 AND status <> 'draft'", [id]);
   if (!row) return null;
-  const { number, purpose, amount, due, paidOn, status } = toInvoice(row);
+  const { number, purpose, amount, due, paidOn, status, payTo, txSignature } = toInvoice(row);
   return {
-    invoice: { id, number, purpose, amount, due, paidOn, status } as PublicInvoice,
+    invoice: {
+      ...{ id, number, purpose, amount, due, paidOn, status, payTo, txSignature },
+      reference: row.reference,
+    } as PublicInvoice,
     workspaceId: row.workspace_id,
   };
+}
+
+/** Why money sent to this wallet could be lost, or null when it is fine. Ask before the invoice is sent. */
+export async function payToProblem(db: Db, workspaceId: string, payTo: string): Promise<string | null> {
+  // invoiceErrors explains an address that is not written correctly.
+  if (!payTo || !isWalletAddress(payTo)) return null;
+  if ((await openWorkspace(db, workspaceId)).payTo === payTo) return null; // Checked for the last invoice.
+  const usable = await canReceive(payTo);
+  if (usable === null)
+    return "Solana devnet is not answering, so we could not check your wallet address. Try again in a moment.";
+  return usable ? null : "This address cannot receive an invoice payment. Use the address of your own wallet.";
 }
 
 /** Adds an invoice, or replaces a draft. Returns null when the draft is gone or was already sent. */
@@ -171,19 +198,25 @@ export async function saveInvoice(
 ): Promise<Invoice | null> {
   // The server does not know the user's time zone, so "today" can still be yesterday somewhere.
   if (status === "waiting" && Object.keys(invoiceErrors(input, isoDay(-1))).length) return null;
-  const values = [input.client, input.email, input.purpose, input.amount, input.share, input.due, status];
+  const sent = status === "waiting";
+  const values = [
+    ...[input.client, input.email, input.purpose, input.amount, input.share, input.due, status],
+    ...[input.payTo || null, sent && input.payTo ? newReference() : null],
+  ];
   return db.transaction(async (sql) => {
     if (!(await lock(sql, workspaceId))) return null;
+    if (sent) await sql("UPDATE workspaces SET pay_to = $2 WHERE id = $1", [workspaceId, input.payTo || null]);
     const [row] = draftId
       ? await sql<InvoiceRow>(
-          `UPDATE invoices SET client = $1, email = $2, purpose = $3, amount = $4, share = $5, due = $6, status = $7
-           WHERE id = $8 AND workspace_id = $9 AND status = 'draft' RETURNING *`,
+          `UPDATE invoices SET client = $1, email = $2, purpose = $3, amount = $4, share = $5, due = $6, status = $7,
+             pay_to = $8, reference = $9
+           WHERE id = $10 AND workspace_id = $11 AND status = 'draft' RETURNING *`,
           [...values, draftId, workspaceId],
         )
       : await sql<InvoiceRow>(
-          `INSERT INTO invoices (client, email, purpose, amount, share, due, status, id, workspace_id, number)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
-             (SELECT coalesce(max(number), 0) + 1 FROM invoices WHERE workspace_id = $9)) RETURNING *`,
+          `INSERT INTO invoices (client, email, purpose, amount, share, due, status, pay_to, reference, id, workspace_id, number)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
+             (SELECT coalesce(max(number), 0) + 1 FROM invoices WHERE workspace_id = $11)) RETURNING *`,
           [...values, newId(), workspaceId],
         );
     return row ? toInvoice(row) : null;
@@ -208,7 +241,7 @@ export async function removeInvoice(db: Db, workspaceId: string, id: string): Pr
 }
 
 /**
- * Simulated client payment. Replace this with a check of the real transfer when a bridge is connected.
+ * Simulated client payment. Refuses an invoice with a wallet: only checkPayment can mark that one as paid.
  * today is the client's own date, because the server can be in another time zone.
  */
 export async function payInvoice(db: Db, id: string, today = isoDay()): Promise<boolean> {
@@ -219,13 +252,102 @@ export async function payInvoice(db: Db, id: string, today = isoDay()): Promise<
   return db.transaction(async (sql) => {
     await lock(sql, found.workspaceId);
     const [paid] = await sql<{ amount: number | string }>(
-      "UPDATE invoices SET status = 'paid', paid_on = $2 WHERE id = $1 AND status = 'waiting' RETURNING amount",
+      "UPDATE invoices SET status = 'paid', paid_on = $2 WHERE id = $1 AND status = 'waiting' AND pay_to IS NULL RETURNING amount",
       [id, paidOn],
     );
     if (!paid) return false;
     await sql("UPDATE workspaces SET wallet = wallet + $2 WHERE id = $1", [found.workspaceId, Number(paid.amount)]);
     return true;
   });
+}
+
+/** Visitors share one answer for this long, so nobody can use up what Solana lets us ask. */
+const REUSE_MS = 2000;
+
+/**
+ * Looks for the client's payment on Solana and books it. Safe to call at any time and more than once.
+ * hint is the signature the browser reported, and is never trusted.
+ */
+export async function checkPayment(db: Db, id: string, hint?: string, reuseMs = REUSE_MS): Promise<PaymentState> {
+  const found = await findPublicInvoice(db, id);
+  if (!found) return "closed";
+  const { payTo, reference, amount, status } = found.invoice;
+  if (status === "paid") return "paid";
+  const answer = (state: PaymentState) =>
+    status === "cancelled" && (state === "none" || state === "wrong") ? "closed" : state;
+  if (!payTo || !reference) return answer("none");
+
+  const [turn] = await db.sql<{ checked: string[]; wrong_amount: boolean }>(
+    `UPDATE invoices SET checked_at = clock_timestamp()
+     WHERE id = $1 AND (checked_at IS NULL OR checked_at <= clock_timestamp() - $2::float8 * interval '1 millisecond')
+     RETURNING checked, wrong_amount`,
+    [id, reuseMs],
+  );
+  if (!turn) {
+    const [last] = await db.sql<{ last_state: PaymentState | null }>("SELECT last_state FROM invoices WHERE id = $1", [id]);
+    if (!last) return "closed";
+    // That answer was not about the payment this browser sent.
+    return answer(hint && last.last_state === "wrong" ? "none" : (last.last_state ?? "unknown"));
+  }
+
+  // Outside a transaction, so a slow answer never holds a lock.
+  const known: Known = { checked: turn.checked, wrong: turn.wrong_amount };
+  const { found: transfer, judged } = await findTransfer({ payTo, reference, amount }, known, hint);
+  if (transfer.state === "paid") {
+    const booked = await bookTransfer(db, id, found.workspaceId, transfer);
+    if (booked !== false) return booked === null ? "closed" : "paid";
+    // It paid another invoice. Skip it from now on, so it cannot hide the real payment.
+    judged.push({ signature: transfer.signature, wrong: false });
+  }
+  const state = transfer.state === "paid" ? "none" : transfer.state;
+  await db.sql(
+    "UPDATE invoices SET checked = checked || $2::text[], wrong_amount = wrong_amount OR $3, last_state = $4 WHERE id = $1",
+    [id, judged.map((j) => j.signature).filter((s) => !known.checked.includes(s)), judged.some((j) => j.wrong), state],
+  );
+  return answer(state);
+}
+
+/**
+ * A cancelled invoice is booked too: the money did arrive, so hiding it would be wrong.
+ * Returns if the invoice is paid now, or null when it does not exist anymore.
+ */
+async function bookTransfer(db: Db, id: string, workspaceId: string, transfer: Extract<Found, { state: "paid" }>) {
+  return db.transaction(async (sql) => {
+    await lock(sql, workspaceId);
+    // The database also refuses a signature that is already used, with a UNIQUE rule.
+    const [paid] = await sql<{ amount: number | string }>(
+      `UPDATE invoices SET status = 'paid', paid_on = $2, tx_signature = $3
+       WHERE id = $1 AND status IN ('waiting', 'cancelled') AND pay_to IS NOT NULL
+         AND NOT EXISTS (SELECT 1 FROM invoices WHERE tx_signature = $3) RETURNING amount`,
+      [id, transfer.paidOn, transfer.signature],
+    );
+    if (paid)
+      await sql("UPDATE workspaces SET wallet = wallet + $2 WHERE id = $1", [workspaceId, Number(paid.amount)]);
+    const [row] = await sql<{ status: string }>("SELECT status FROM invoices WHERE id = $1", [id]);
+    return row ? row.status === "paid" : null;
+  });
+}
+
+/** Few at a time, because Solana refuses to answer when it is asked too much at once. */
+const OPEN_AT_ONCE = 5;
+
+/**
+ * Finds payments of clients who closed the page too early. The ones that waited longest for a check go first.
+ * again means that there is more to look at: a payment on its way, no answer, or invoices that had no turn yet.
+ */
+export async function checkOpenPayments(db: Db, workspaceId: string) {
+  const isOpen = "workspace_id = $1 AND pay_to IS NOT NULL AND status IN ('waiting', 'cancelled')";
+  const open = await db.sql<{ id: string }>(
+    `SELECT id FROM invoices WHERE ${isOpen} ORDER BY checked_at NULLS FIRST, number DESC LIMIT ${OPEN_AT_ONCE}`,
+    [workspaceId],
+  );
+  const states = await Promise.all(open.map(({ id }) => checkPayment(db, id)));
+  const waiting = await db.sql(
+    `SELECT id FROM invoices WHERE ${isOpen} AND (checked_at IS NULL OR checked_at < now() - interval '5 minutes') LIMIT 1`,
+    [workspaceId],
+  );
+  const again = waiting.length > 0 || states.includes("pending") || states.includes("unknown");
+  return { changed: states.includes("paid"), again };
 }
 
 /**

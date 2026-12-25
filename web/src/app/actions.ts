@@ -2,8 +2,9 @@
 
 import { randomInt } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { isId, readInvoiceInput, usd, type InvoiceInput } from "@/lib/domain";
+import { isId, readInvoiceInput, usd, type InvoiceInput, type PaymentState } from "@/lib/domain";
 import * as books from "@/lib/server/books";
+import { isSignature } from "@/lib/solana";
 import { getDb } from "@/lib/server/db";
 import { getWorkspaceId } from "@/lib/server/session";
 import {
@@ -31,7 +32,10 @@ export async function saveInvoice(draftId: string | null, input: InvoiceInput, s
   const clean = readInvoiceInput(input);
   if (!clean || (draftId !== null && !isId(draftId)) || (status !== "draft" && status !== "waiting"))
     return { problem: "Check the invoice details and try again." };
-  const invoice = await books.saveInvoice(await getDb(), workspaceId, draftId, clean, status);
+  const db = await getDb();
+  const problem = status === "waiting" ? await books.payToProblem(db, workspaceId, clean.payTo) : null;
+  if (problem) return { problem };
+  const invoice = await books.saveInvoice(db, workspaceId, draftId, clean, status);
   if (!invoice) return { problem: "Not saved. The draft may have been sent or deleted in another tab." };
   showChanges();
   return { invoice };
@@ -41,16 +45,28 @@ export async function removeInvoice(id: string): Promise<{ removed?: boolean; pr
   const workspaceId = await getWorkspaceId();
   if (!workspaceId) return { problem: NO_SESSION };
   if (!isId(id)) return { removed: false };
-  const removed = await books.removeInvoice(await getDb(), workspaceId, id);
+  const db = await getDb();
+  // Look for a Solana payment first, so an invoice is not cancelled while its money is on the way.
+  if ((await books.findInvoice(db, workspaceId, id))?.status === "waiting" && (await books.checkPayment(db, id)) === "pending")
+    return { problem: "A payment for this invoice is on its way. Wait a minute and look again." };
+  const removed = await books.removeInvoice(db, workspaceId, id);
   showChanges();
   return { removed };
 }
 
-/** Called by the client, who has no session. today is the client's own date. */
+/** Simulated. Called by the client, who has no session. today is the client's own date. */
 export async function payInvoice(id: string, today: string) {
   const paid = isId(id) && (await books.payInvoice(await getDb(), id, today));
   showChanges();
   return paid ? {} : { problem: "This invoice cannot be paid anymore." };
+}
+
+/** Called by the client. The server looks at Solana itself: signature only tells it where to look first. */
+export async function checkPayment(id: string, signature?: string): Promise<PaymentState> {
+  if (!isId(id)) return "closed";
+  const state = await books.checkPayment(await getDb(), id, isSignature(signature) ? signature : undefined);
+  if (state === "paid") showChanges();
+  return state;
 }
 
 /**
